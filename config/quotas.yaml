@@ -1,0 +1,50 @@
+version: '2.1'
+port: 8765
+timezone: America/Sao_Paulo
+weekly_reset_weekday: 0
+soft_limit_ratio: 0.85
+hard_limit_ratio: 0.98
+circuit_breaker_cooldown_seconds: 300
+models:
+  tier1_ollama: qwen2.5:3b
+  classifier_ollama: qwen2.5:3b
+  tier2_deepseek_chat: deepseek-chat
+  tier2_deepseek_reasoner: deepseek-reasoner
+  tier3_gemini_flash: gemini-2.5-flash
+  tier4_gemini_pro: gemini-2.5-pro
+ollama:
+  enabled: true
+  base_url: http://127.0.0.1:11434
+  timeout_seconds: 90
+  num_gpu: 0
+  num_ctx: 2048
+deepseek:
+  enabled: true
+  mode: opencode_cli
+  base_url: https://api.deepseek.com/v1
+  timeout_seconds: 120
+accounts:
+- account_id: account_a
+  label: Antigravity Pro — Account A (Primary)
+  enabled: true
+  provider_type: gemini_api
+  api_key_env: GEMINI_ACCOUNT_A_API_KEY
+  cli_profile_dir: .profiles/account_a
+  daily_token_limit: 1000000
+  weekly_token_limit: 5000000
+  daily_request_limit: 500
+  weekly_request_limit: 2500
+  rpm_limit: 15
+  tpm_limit: 250000
+- account_id: account_b
+  label: Antigravity Pro — Account B (Secondary)
+  enabled: true
+  provider_type: gemini_api
+  api_key_env: GEMINI_ACCOUNT_B_API_KEY
+  cli_profile_dir: .profiles/account_b
+  daily_token_limit: 1000000
+  weekly_token_limit: 5000000
+  daily_request_limit: 500
+  weekly_request_limit: 2500
+  rpm_limit: 15
+  tpm_limit: 250000

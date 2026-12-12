@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TokenPulse — Configuracao Autonoma</title>
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #38bdf8; --ok: #22c55e; --warn: #eab308; --err: #ef4444; }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { color: var(--muted); margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .stat { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; }
+    .stat small { color: var(--muted); display: block; font-size: 12px; }
+    .stat strong { font-size: 15px; margin-top: 4px; display: block; }
+    .action-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .action-item:last-child { border-bottom: none; }
+    .badge { width: 26px; height: 26px; border-radius: 50%; background: rgba(56,189,248,0.15); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    input, select { width: 100%; background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 8px; padding: 10px; font-size: 14px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
+    .checks label { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
+    .checks input { width: auto; }
+    .btn { background: linear-gradient(135deg, #0284c7, #2563eb); color: white; border: none; border-radius: 10px; padding: 14px 24px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 16px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sec { background: #1e293b; color: #e2e8f0; margin-top: 10px; }
+    .progress-bar { height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 12px 0; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.3s; }
+    pre { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; font-size: 12px; max-height: 180px; overflow: auto; color: #93c5fd; }
+    .pill-ok { color: var(--ok); font-weight: 600; }
+    .pill-err { color: var(--err); font-weight: 600; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>TokenPulse — Assistente de Configuracao</h1>
+    <div class="sub">Auditoria automatica concluida. Leia o plano abaixo, informe suas contas (2x Gemini Pro + DeepSeek/OpenCode) e clique em <strong>Concordo</strong> — o sistema faz todo o resto sozinho.</div>
+
+    <div class="card">
+      <h3>1. O que foi detectado no seu PC</h3>
+      <div id="hwGrid" class="grid"><div class="stat"><small>Status</small><strong>Analisando hardware...</strong></div></div>
+    </div>
+
+    <div class="card">
+      <h3>2. Plano de Acao Transparente (O que sera configurado automaticamente)</h3>
+      <div id="actionsList">Carregando plano...</div>
+    </div>
+
+    <div class="card">
+      <h3>3. Credenciais das 2 Contas Gemini Pro & Preferencias</h3>
+      <div class="row">
+        <div>
+          <label>Conta A — Modo de Conexao</label>
+          <select id="accAMode">
+            <option value="gemini_api">API Key (Recomendado)</option>
+            <option value="gemini_cli">Perfil Isolado Gemini CLI</option>
+          </select>
+        </div>
+        <div>
+          <label>Conta A — API Key (cofre seguro Windows)</label>
+          <input id="accAKey" type="password" placeholder="AIza... (vazio se usar CLI)" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Conta B — Modo de Conexao</label>
+          <select id="accBMode">
+            <option value="gemini_api">API Key (Recomendado)</option>
+            <option value="gemini_cli">Perfil Isolado Gemini CLI</option>
+          </select>
+        </div>
+        <div>
+          <label>Conta B — API Key (cofre seguro Windows)</label>
+          <input id="accBKey" type="password" placeholder="AIza... (vazio se usar CLI)" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Operario de Codigo (Tier 2) — DeepSeek / OpenCode</label>
+          <select id="dsMode">
+            <option value="opencode_cli">OpenCode CLI (Ja detectado no PC)</option>
+            <option value="deepseek_api">DeepSeek API Key (deepseek-chat / reasoner)</option>
+          </select>
+        </div>
+        <div>
+          <label>DeepSeek API Key (opcional se usar OpenCode CLI)</label>
+          <input id="dsKey" type="password" placeholder="sk-... (cofre seguro Windows)" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Modo Inicial de Operacao</label>
+          <select id="initMode">
+            <option value="SUGGEST" selected>SUGGEST — Explica e sugere o modelo antes de executar</option>
+            <option value="AUTO">AUTO — Roteia e executa 100% sozinho</option>
+            <option value="SHADOW">SHADOW — Calibracao (observa sem alterar)</option>
+          </select>
+        </div>
+        <div>
+          <label>Limite Diario / Semanal por Conta (tokens)</label>
+          <div style="display:flex; gap:8px;">
+            <input id="dailyLim" type="number" value="1000000" />
+            <input id="weeklyLim" type="number" value="5000000" />
+          </div>
+        </div>
+      </div>
+
+      <div class="checks">
+        <label><input id="optOllama" type="checkbox" checked /> Instalar/Ativar Ollama Local automaticamente</label>
+        <label><input id="optPull" type="checkbox" checked /> Baixar modelo local ideal para minha GPU/RAM</label>
+        <label><input id="optMcp" type="checkbox" checked /> Registrar Servidor MCP (omnirouter-mcp) no Antigravity e Claude Code</label>
+        <label><input id="optStartup" type="checkbox" checked /> Iniciar automaticamente na bandeja do Windows</label>
+      </div>
+
+      <button id="consentBtn" class="btn">Concordo — Configurar Tudo Automaticamente</button>
+    </div>
+
+    <div id="progressCard" class="card hidden">
+      <h3>Configurando OmniRouter AI...</h3>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <pre id="progressLog"></pre>
+      <div id="selfCheckBox"></div>
+      <button id="goDashBtn" class="btn btn-sec hidden" onclick="window.location.href='/dashboard'">Abrir Dashboard FinOps</button>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN = "{{ auth_token }}";
+    const headers = { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" };
+
+    async function discover() {
+      const resp = await fetch("/setup/discover", { method: "POST", headers });
+      const data = await resp.json();
+      const hw = data.hardware;
+      const grid = document.getElementById("hwGrid");
+      grid.innerHTML = `
+        <div class="stat"><small>Sistema / CPU</small><strong>${hw.os_name} (${hw.cpu_cores} nucleos)</strong></div>
+        <div class="stat"><small>Memoria RAM</small><strong>${hw.ram_gb} GB</strong></div>
+        <div class="stat"><small>GPU / VRAM</small><strong>${hw.gpu_name || "Integrada/CPU"} (${hw.vram_gb} GB)</strong></div>
+        <div class="stat"><small>Ollama Local</small><strong>${hw.ollama_running ? "Online" : (hw.ollama_installed ? "Instalado" : "Sera instalado")}</strong></div>
+        <div class="stat"><small>CLIs Detectadas</small><strong>${[hw.gemini_cli_installed ? "Gemini" : null, hw.opencode_cli_installed ? "OpenCode" : null, hw.claude_cli_installed ? "Claude" : null].filter(Boolean).join(", ") || "Nenhuma"}</strong></div>
+        <div class="stat"><small>Modelo Recomendado</small><strong>${data.recommendation.enable_ollama ? data.recommendation.tier1_model : "Cloud Light"}</strong></div>
+        <div class="stat"><small>Porta / Fuso</small><strong>${hw.recommended_port} / ${hw.timezone}</strong></div>
+      `;
+      const list = document.getElementById("actionsList");
+      list.innerHTML = data.actions.map((a, idx) => `
+        <div class="action-item">
+          <div class="badge">${idx + 1}</div>
+          <div><strong>${a.title}</strong><div style="color:#9ca3af;font-size:13px;margin-top:3px;">${a.detail}</div></div>
+        </div>
+      `).join("");
+    }
+
+    const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
+    sse.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "setup_progress") {
+          document.getElementById("progressFill").style.width = msg.pct + "%";
+          document.getElementById("progressLog").textContent += `[${msg.pct}%] ${msg.message}\n`;
+        }
+      } catch (_) {}
+    };
+
+    document.getElementById("consentBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("consentBtn");
+      btn.disabled = true;
+      document.getElementById("progressCard").classList.remove("hidden");
+      document.getElementById("progressLog").textContent = "Iniciando configuracao autonoma...\n";
+
+      const payload = {
+        consent_granted: true,
+        account_a_mode: document.getElementById("accAMode").value,
+        account_a_api_key: document.getElementById("accAKey").value || null,
+        account_b_mode: document.getElementById("accBMode").value,
+        account_b_api_key: document.getElementById("accBKey").value || null,
+        deepseek_mode: document.getElementById("dsMode").value,
+        deepseek_api_key: document.getElementById("dsKey").value || null,
+        install_ollama: document.getElementById("optOllama").checked,
+        pull_recommended_model: document.getElementById("optPull").checked,
+        register_mcp: document.getElementById("optMcp").checked,
+        enable_windows_startup: document.getElementById("optStartup").checked,
+        initial_mode: document.getElementById("initMode").value,
+        daily_token_limit: parseInt(document.getElementById("dailyLim").value || "1000000", 10),
+        weekly_token_limit: parseInt(document.getElementById("weeklyLim").value || "5000000", 10),
+      };
+
+      try {
+        const resp = await fetch("/setup/apply", { method: "POST", headers, body: JSON.stringify(payload) });
+        const data = await resp.json();
+        const checks = (data.self_check && data.self_check.checks) || [];
+        document.getElementById("selfCheckBox").innerHTML = "<h4>Auto-Verificacao (Self-Check):</h4>" + checks.map(c =>
+          `<div style="margin:6px 0;"><span class="${c.ok ? 'pill-ok' : 'pill-err'}">${c.ok ? '[OK]' : '[ATENCAO]'}</span> <strong>${c.name}:</strong> ${c.detail}</div>`
+        ).join("");
+        document.getElementById("goDashBtn").classList.remove("hidden");
+      } catch (e) {
+        document.getElementById("progressLog").textContent += "\nErro: " + e;
+        btn.disabled = false;
+      }
+    });
+
+    discover();
+  </script>
+</body>
+</html>

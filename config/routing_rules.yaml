@@ -1,0 +1,120 @@
+version: "2.1"
+default_mode: "SUGGEST"  # AUTO | SUGGEST | SHADOW
+
+pipeline_rules:
+  youtube_upload:
+    tier: 0
+    action: "run_registered_script"
+    script_key: "youtube_uploader"
+    reason: "Upload e agendamento no YouTube sao deterministicos (0 tokens)."
+  marketplace_publish:
+    tier: 0
+    action: "run_registered_script"
+    script_key: "marketplace_publisher"
+    reason: "Publicacao com payload pronto executa via script local (0 tokens)."
+  stl_render_preview:
+    tier: 0
+    action: "run_registered_script"
+    script_key: "stl_renderer"
+    reason: "Renderizacao de preview STL e executada localmente (0 tokens)."
+  marketplace_copy:
+    tier: 1
+    reason: "Descricoes e SEO para Mercado Livre, Hotmart e Cults3D rodam no modelo local (Ollama)."
+  code_boilerplate:
+    tier: 2
+    reason: "Implementacao rotineira de codigo, testes e variacoes OpenSCAD vai para DeepSeek/OpenCode (0 cota Antigravity/Claude)."
+  unit_tests:
+    tier: 2
+    reason: "Geracao de testes unitarios e correcao de lint vai para DeepSeek/OpenCode."
+  log_summary:
+    tier: 2
+    reason: "Resumo de logs extensos (Gradle/FFmpeg/Blender/pytest) vai para Tier local/DeepSeek."
+  youtube_weekly_script:
+    tier: 3
+    reason: "Roteiros semanais de video tem melhor custo-beneficio no Gemini Flash (Conta A/B)."
+  stl_parametric_scratch:
+    tier: 4
+    reason: "Modelagem parametrica 3D/STL do zero exige raciocinio avancado (Gemini Pro)."
+  android_apk_architecture:
+    tier: 4
+    reason: "Arquitetura de APK e jogos Android exige Gemini Pro (Conta A/B)."
+
+deterministic_patterns:
+  - pattern: "(?i)^(fazer upload|subir video|agendar video|postar anuncio|publicar stl)\\b"
+    script_key: "generic_dispatcher"
+    reason: "Comando operacional deterministico detectado."
+
+heuristics:
+  confidence_threshold: 0.85
+  tier1_keywords:
+    - "mercado livre"
+    - "hotmart"
+    - "cults3d"
+    - "descricao de produto"
+    - "tags seo"
+    - "hashtags"
+    - "titulo chamativo"
+    - "corrigir json"
+    - "formatar json"
+    - "traduzir"
+    - "resumo curto"
+  tier2_keywords:
+    - "boilerplate"
+    - "teste unitario"
+    - "pytest"
+    - "corrigir lint"
+    - "script python"
+    - "tela html"
+    - "tela web"
+    - "variacao de peca"
+    - "parametro stl"
+    - "resumir log"
+    - "implementar feature"
+    - "plan.md"
+    - "crud"
+  tier3_keywords:
+    - "roteiro"
+    - "video semanal"
+    - "7 videos"
+    - "youtube"
+    - "thumbnail"
+    - "adaptar texto"
+    - "texto longo"
+  tier4_keywords:
+    - "apk"
+    - "android"
+    - "kotlin"
+    - "gradle"
+    - "unity"
+    - "godot"
+    - "jogo android"
+    - "openscad do zero"
+    - "stl do zero"
+    - "geometria parametrica"
+    - "arquitetura"
+    - "refatorar sistema"
+    - "debugar"
+    - "debugging"
+    - "stack trace"
+    - "race condition"
+    - "shader"
+
+registered_scripts:
+  youtube_uploader:
+    command: []
+    description: "Script deterministico de upload/agendamento YouTube"
+  marketplace_publisher:
+    command: []
+    description: "Script deterministico de publicacao Mercado Livre / Hotmart / Cults3D"
+  stl_renderer:
+    command: []
+    description: "Script deterministico de renderizacao 3D/STL"
+  generic_dispatcher:
+    command: []
+    description: "Despachante local padrao"
+
+exhaustion_policy:
+  allow_downgrade_to_tier3: true
+  allow_downgrade_to_tier2: true
+  allow_downgrade_to_tier1: false
+  queue_when_exhausted: true

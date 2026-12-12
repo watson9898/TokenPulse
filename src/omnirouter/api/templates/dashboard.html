@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TokenPulse — Central Inteligente de Cotas &amp; IAs</title>
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --bg-base: #080a0f;
+      --bg-mica: rgba(17, 20, 29, 0.78);
+      --bg-card: rgba(22, 26, 38, 0.72);
+      --bg-card-hover: rgba(28, 34, 49, 0.85);
+      --bg-inset: rgba(10, 13, 20, 0.75);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f3f4f6;
+      --text-soft: #cbd5e1;
+      --muted: #8b95a7;
+      --claude: #d97757;
+      --claude-glow: rgba(217, 119, 87, 0.22);
+      --cyan: #38bdf8;
+      --purple: #a78bfa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font-ui);
+      background:
+        radial-gradient(900px 520px at 8% -10%, rgba(217, 119, 87, 0.14), transparent 60%),
+        radial-gradient(850px 500px at 95% 0%, rgba(56, 189, 248, 0.11), transparent 58%),
+        radial-gradient(700px 500px at 55% 110%, rgba(167, 139, 250, 0.08), transparent 60%),
+        var(--bg-base);
+      background-attachment: fixed;
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Windows 11 Shell Layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 920px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Sidebar Fluent NavigationView */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--bg-mica);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(217, 119, 87, 0.25), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(217, 119, 87, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px var(--claude-glow);
+    }
+    .brand-icon img { width: 26px; height: 26px; object-fit: contain; }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+
+    .nav-group { display: flex; flex-direction: column; gap: 4px; }
+    .nav-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 6px 10px 2px;
+      font-weight: 600;
+    }
+    .nav-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.16s, border-color 0.16s, color 0.16s;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    .nav-btn.active {
+      background: rgba(217, 119, 87, 0.14);
+      border-color: rgba(217, 119, 87, 0.32);
+      color: #fff;
+      font-weight: 600;
+    }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      border-radius: 99px;
+      background: var(--claude);
+      box-shadow: 0 0 8px var(--claude);
+    }
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.9; }
+    .badge-pill {
+      margin-left: auto;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(217, 119, 87, 0.22);
+      color: #fdba74;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .status-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Main Content */
+    .main {
+      padding: 22px 26px 36px;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Top Command Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+
+    .mode-switcher {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .mode-btn {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .mode-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--claude), #c25e3e);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(217, 119, 87, 0.35);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--claude), #b85636);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.ok { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .btn.ok:hover { background: rgba(34, 197, 94, 0.26); }
+    .btn.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn.cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+
+    /* Cards & Glass Panels */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .card-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .grid-chart { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 1100px) { .grid4 { grid-template-columns: repeat(2, 1fr); } .grid3, .grid-chart { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .grid4, .grid2 { grid-template-columns: 1fr; } }
+
+    /* KPI Tiles */
+    .kpi {
+      position: relative;
+      overflow: hidden;
+      padding: 16px 18px;
+      margin-bottom: 0;
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 700; font-family: var(--font-mono); margin: 8px 0 4px; letter-spacing: -0.02em; }
+    .kpi-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+    .tag {
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-soft);
+    }
+    .tag.ok { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
+    .tag.warn { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.35); color: #fcd34d; }
+    .tag.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .tag.claude { background: rgba(217, 119, 87, 0.18); border-color: rgba(217, 119, 87, 0.4); color: #fdba74; }
+
+    /* Hero Recommendation Banner */
+    .hero-rec {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 15px 18px;
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, rgba(217, 119, 87, 0.14), rgba(56, 189, 248, 0.08) 65%, rgba(17, 20, 29, 0.7));
+      border: 1px solid rgba(217, 119, 87, 0.32);
+      margin-bottom: 16px;
+    }
+    .hero-rec-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: #fdba74; font-family: var(--font-mono); font-weight: 700; }
+    .hero-rec-main { font-size: 16px; font-weight: 700; margin-top: 3px; }
+    .hero-rec-sub { font-size: 12.5px; color: var(--text-soft); margin-top: 2px; }
+
+    /* Progress Bars */
+    .bar-block { margin: 11px 0; }
+    .bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; margin-bottom: 5px; color: var(--text-soft); }
+    .bar-track { height: 9px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Inset Panel */
+    .inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    /* Inputs & Terminal Output */
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13.5px;
+      font-family: var(--font-ui);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--claude); }
+    pre.terminal {
+      background: #05070c;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #d1fae5;
+      overflow: auto;
+      max-height: 260px;
+      margin: 12px 0 0;
+      line-height: 1.5;
+    }
+
+    /* Legend & Views */
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-soft); margin-top: 10px; justify-content: center; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .view { display: none; animation: fadeIn 0.18s ease-out; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .approval-item {
+      background: var(--bg-inset);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .guide-step {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .guide-step h4 { margin: 0 0 6px; font-size: 13.5px; color: #fdba74; }
+    .guide-step p { margin: 0; font-size: 12.5px; color: var(--text-soft); line-height: 1.5; }
+
+    .mode-desc-bar {
+      font-size: 12px;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Fluent Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon"><img src="/favicon.ico" alt="TP" onerror="this.style.display='none'" /></div>
+        <div>
+          <div class="brand-title">TokenPulse</div>
+          <div class="brand-sub">v2.2 &bull; Claude &amp; Win11</div>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Monitoramento</div>
+        <button class="nav-btn active" data-view="overview" onclick="switchView('overview', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Vis&atilde;o Geral
+        </button>
+        <button class="nav-btn" data-view="quotas" onclick="switchView('quotas', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          Cotas &amp; Contas
+        </button>
+        <button class="nav-btn" data-view="tools" onclick="switchView('tools', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Simulador &amp; A&ccedil;&otilde;es
+          <span id="navApprovalsBadge" class="badge-pill" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="guide" onclick="switchView('guide', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Hardware &amp; Guia
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Sistema</div>
+        <button class="nav-btn" onclick="refreshCliMonitor(true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          Atualizar Cotas Agora
+        </button>
+        <button class="nav-btn" onclick="window.location.href='/setup'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Assistente de Setup
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span><span id="healthDot" class="pulse-dot"></span><strong id="healthLabel">Saud&aacute;vel</strong></span>
+          <span class="mono" style="color:var(--muted);">:{{ port }}</span>
+        </div>
+        <div class="status-row">
+          <span style="color:var(--muted);">Ollama Local</span>
+          <span id="sideOllama" class="mono" style="color:var(--ok);">...</span>
+        </div>
+        <div class="status-row">
+          <span style="color:var(--muted);">Atualiza&ccedil;&atilde;o</span>
+          <span id="lastUpdate" class="mono" style="color:var(--muted);">--:--:--</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title" id="viewHeading">Central de Cotas &amp; Intelig&ecirc;ncia Local</h1>
+          <div class="page-sub">Acompanhe suas contas Antigravity, Claude Code, OpenCode e Ollama em tempo real sem desperdi&ccedil;ar tokens.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="mode-switcher" title="Escolha como o TokenPulse decide qual IA usar">
+            <button id="mAUTO" class="mode-btn" onclick="setMode('AUTO')">AUTO</button>
+            <button id="mSUGGEST" class="mode-btn" onclick="setMode('SUGGEST')">SUGGEST</button>
+            <button id="mSHADOW" class="mode-btn" onclick="setMode('SHADOW')">SHADOW</button>
+          </div>
+          <button class="btn primary" onclick="refreshCliMonitor(true)">Sincronizar</button>
+        </div>
+      </div>
+
+      <div class="mode-desc-bar">
+        <span id="modeExplanation">Carregando modo de opera&ccedil;&atilde;o...</span>
+        <span class="mono" style="color:var(--muted);">Tier 0 Cache &rarr; Tier 1 Ollama &rarr; Tier 2 DeepSeek &rarr; Tier 3 Flash &rarr; Tier 4 Pro</span>
+      </div>
+
+      <!-- VIEW 1: VISAO GERAL -->
+      <section id="view-overview" class="view active">
+        <!-- Hero Recommendation -->
+        <div class="hero-rec">
+          <div>
+            <div class="hero-rec-title">&#9889; Recomenda&ccedil;&atilde;o Inteligente Agora</div>
+            <div class="hero-rec-main" id="cliRecMain">Analisando melhor conta dispon&iacute;vel...</div>
+            <div class="hero-rec-sub" id="cliRecReason">Verificando janela de 5 horas e saldo semanal oficial.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span id="recBadge" class="tag ok">Pool Saud&aacute;vel</span>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid4">
+          <div class="card kpi">
+            <div class="kpi-top"><span>Tokens Economizados</span><span class="tag claude">FinOps</span></div>
+            <div class="kpi-val" style="color:#fdba74;" id="kSaved">0</div>
+            <div class="kpi-desc">Tokens poupados desviando tarefas simples para Cache e IA Local.</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-top"><span>Ollama Local (Gr&aacute;tis)</span><span id="kOllamaTag" class="tag">Tier 1</span></div>
+            <div class="kpi-val" style="color:var(--cyan);font-size:20px;" id="kOllama">Verificando...</div>
+            <div class="kpi-desc">Modelo local rodando na sua GPU/RAM sem gastar cota da nuvem.</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-top"><span>DeepSeek / OpenCode</span><span class="tag">Tier 2</span></div>
+            <div class="kpi-val" style="color:var(--purple);font-size:20px;" id="kDeepSeek">Verificando...</div>
+            <div class="kpi-desc">Alternativa ultra-econ&ocirc;mica para c&oacute;digo e tarefas m&eacute;dias.</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-top"><span>Cache / Delega&ccedil;&otilde;es MCP</span><span class="tag ok">Ativo</span></div>
+            <div class="kpi-val" style="color:#86efac;" id="kCache">0 / 0</div>
+            <div class="kpi-desc">Respostas instant&acirc;neas em cache e chamadas roteadas via MCP.</div>
+          </div>
+        </div>
+
+        <!-- Main Charts Row -->
+        <div class="grid-chart">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Consumo Oficial Antigravity (5 Horas vs Semanal)</h3>
+                <div class="card-hint">Quanto menos barra preenchida, mais cota livre voc&ecirc; tem. Passe o olho nas cores: Verde = folgado, Amarelo = aten&ccedil;&atilde;o, Vermelho = troque de conta.</div>
+              </div>
+            </div>
+            <div id="barsChart" class="inset">Carregando barras oficiais...</div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Saldo Semanal Combinado (Pool)</h3>
+                <div class="card-hint">Soma da capacidade semanal livre das suas 2 contas Gemini.</div>
+              </div>
+            </div>
+            <div id="donutChart" style="display:flex;justify-content:center;align-items:center;min-height:195px;"></div>
+            <div id="donutLegend" class="legend"></div>
+          </div>
+        </div>
+
+        <!-- Secondary Analytics Row: Tier Distribution + Recent Decisions -->
+        <div class="grid2">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Distribui&ccedil;&atilde;o de Roteamento por Tier</h3>
+                <div class="card-hint">Quantas tarefas recentes foram resolvidas em cada camada de custo.</div>
+              </div>
+            </div>
+            <div id="tierChart" class="inset">Aguardando hist&oacute;rico de roteamento...</div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Atividade de Conversas (Hoje vs Semana)</h3>
+                <div class="card-hint">Volume real detectado nas suas contas Antigravity e OpenCode.</div>
+              </div>
+            </div>
+            <div id="activityChart" class="inset">Carregando atividade...</div>
+          </div>
+        </div>
+
+        <!-- Active CLI Processes -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Janelas e CLIs de IA Abertas Agora</h3>
+              <div class="card-hint">Detec&ccedil;&atilde;o autom&aacute;tica de Antigravity, Claude Code, OpenCode, Ollama e terminais ativos.</div>
+            </div>
+            <span id="activeWinsCount" class="tag mono">0 ativos</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>PID</th><th>Ferramenta</th><th>Conta / Perfil</th><th>Status</th></tr>
+            </thead>
+            <tbody id="cliWindowsBody">
+              <tr><td colspan="4" style="color:var(--muted);">Escaneando processos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: COTAS & CONTAS -->
+      <section id="view-quotas" class="view">
+        <div id="cliAccountsGrid" class="grid3"></div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">&Uacute;ltimas Decis&otilde;es de Roteamento</h3>
+              <div class="card-hint">Hist&oacute;rico das &uacute;ltimas 25 an&aacute;lises feitas pelo TokenPulse (Tier escolhido, modelo e motivo).</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Hora</th><th>Tier</th><th>Modelo</th><th>Status</th><th>Motivo</th></tr>
+            </thead>
+            <tbody id="decisionsBody">
+              <tr><td colspan="5" style="color:var(--muted);">Nenhuma decis&atilde;o registrada ainda. Use o Simulador para testar!</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SIMULADOR & ACOES -->
+      <section id="view-tools" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Fila de Aprova&ccedil;&atilde;o (Modo SUGGEST)</h3>
+              <div class="card-hint">Quando o modo SUGGEST est&aacute; ativo, tarefas que gastam cota aparecem aqui para voc&ecirc; aprovar ou redirecionar.</div>
+            </div>
+          </div>
+          <div id="approvalsBox"><span style="color:var(--muted);font-size:13px;">Nenhuma tarefa aguardando aprova&ccedil;&atilde;o no momento.</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Simulador de Complexidade &amp; Roteamento</h3>
+              <div class="card-hint">Teste qualquer pedido para ver qual IA o TokenPulse escolheria (sem gastar tokens no modo Analisar).</div>
+            </div>
+          </div>
+          <textarea id="testPrompt" rows="3" placeholder="Ex: Escreva uma descricao de vendas para Mercado Livre de um suporte 3D articulado..."></textarea>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn primary" onclick="runTest(true)">Analisar Complexidade (0 tokens)</button>
+            <button class="btn ok" onclick="runTest(false)">Executar Roteamento Real</button>
+            <button class="btn cyan" onclick="testMcp()">Testar Conex&atilde;o MCP</button>
+          </div>
+          <pre id="testOutput" class="terminal">// O resultado detalhado da analise aparecera aqui...</pre>
+        </div>
+
+        <div class="grid2">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Dieta de Tokens em Projeto</h3>
+                <div class="card-hint">Gera <code>.claudeignore</code>, <code>CLAUDE.md</code> e <code>PLAN.md</code> otimizados para reduzir contexto desperdi&ccedil;ado.</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <input id="dietFolder" type="text" placeholder="Ex: C:\Projects\MyApp" style="flex:1;min-width:220px;" />
+              <button class="btn ok" onclick="runDiet()">Aplicar Dieta</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Checkpoints de Pipelines</h3>
+                <div class="card-hint">Retome pipelines longos (3D, V&iacute;deo, APK) do ponto exato onde pararam.</div>
+              </div>
+            </div>
+            <table>
+              <thead><tr><th>ID</th><th>Pipeline</th><th>Status</th><th>Etapas</th><th>A&ccedil;&atilde;o</th></tr></thead>
+              <tbody id="pipelinesBody"><tr><td colspan="5" style="color:var(--muted);">Nenhum pipeline registrado ainda.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: HARDWARE & GUIA -->
+      <section id="view-guide" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Diagn&oacute;stico de Hardware &amp; IA Local</h3>
+              <div class="card-hint">Recursos detectados na sua m&aacute;quina Windows para rodar modelos locais sem travar.</div>
+            </div>
+          </div>
+          <div id="hwGrid" class="grid4" style="margin-bottom:0;">
+            <div class="inset"><small style="color:var(--muted);">Carregando hardware...</small></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Guia R&aacute;pido — Como usar o TokenPulse no dia a dia</h3>
+              <div class="card-hint">Explicado de forma direta para qualquer pessoa aproveitar ao m&aacute;ximo sem precisar decorar termos t&eacute;cnicos.</div>
+            </div>
+          </div>
+          <div class="guide-grid">
+            <div class="guide-step">
+              <h4>1. Olhe as cores das cotas</h4>
+              <p><strong style="color:var(--ok);">Verde (&lt; 60%)</strong>: pode usar tranquilo.<br><strong style="color:var(--warn);">Amarelo (60%–85%)</strong>: hora de alternar para a outra conta.<br><strong style="color:var(--err);">Vermelho (&gt; 85%)</strong>: perto do limite — use a outra conta ou o Ollama local (gr&aacute;tis).</p>
+            </div>
+            <div class="guide-step">
+              <h4>2. Entenda os 3 Modos</h4>
+              <p><strong>AUTO</strong>: escolhe sozinho a IA mais barata que resolve bem.<br><strong>SUGGEST</strong>: pede seu OK antes de usar modelos pagos.<br><strong>SHADOW</strong>: s&oacute; observa e registra estat&iacute;sticas sem interferir.</p>
+            </div>
+            <div class="guide-step">
+              <h4>3. &Iacute;cone ao lado do rel&oacute;gio</h4>
+              <p>A bolinha colorida no &iacute;cone do TokenPulse na barra de tarefas mostra a sa&uacute;de na hora. Passe o mouse para ver o resumo sem abrir a janela, ou clique para abrir o painel.</p>
+            </div>
+            <div class="guide-step">
+              <h4>4. Economize cota com Tiers</h4>
+              <p><strong>Tier 0/1</strong> (Cache e Ollama) custam <strong>zero cota</strong>. Deixe textos repetitivos, resumos e tradu&ccedil;&otilde;es neles e guarde <strong>Tier 3/4</strong> (Gemini Pro / Claude) para c&oacute;digo complexo.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN = "{{ auth_token }}";
+    const headers = { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" };
+    let lastCliSnapshot = null;
+
+    const MODE_HELP = {
+      AUTO: "Modo AUTO ativo: o TokenPulse escolhe automaticamente o modelo mais economico e seguro para cada tarefa.",
+      SUGGEST: "Modo SUGGEST ativo: tarefas que consomem cota ficam na Fila de Aprovacao aguardando seu clique.",
+      SHADOW: "Modo SHADOW ativo: apenas monitorando e calibrando metricas sem alterar o fluxo das suas IAs."
+    };
+
+    const VIEW_TITLES = {
+      overview: "Central de Cotas & Inteligencia Local",
+      quotas: "Cotas Detalhadas & Historico de Decisoes",
+      tools: "Simulador de Roteamento & Ferramentas FinOps",
+      guide: "Hardware Local & Guia Rapido de Uso"
+    };
+
+    function switchView(name, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById("view-" + name);
+      if (target) target.classList.add("active");
+      document.querySelectorAll(".nav-btn[data-view]").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("viewHeading").textContent = VIEW_TITLES[name] || "TokenPulse";
+    }
+
+    function barColor(ratio) {
+      if (ratio >= 0.85) return "linear-gradient(90deg, #ef4444, #dc2626)";
+      if (ratio >= 0.60) return "linear-gradient(90deg, #f59e0b, #ea580c)";
+      return "linear-gradient(90deg, #22c55e, #10b981)";
+    }
+
+    function colorHex(name) {
+      return { green: "#22c55e", yellow: "#f59e0b", red: "#ef4444", gray: "#94a3b8" }[name] || "#22c55e";
+    }
+
+    function healthPt(name) {
+      return { green: "Saudavel", yellow: "Atencao", red: "Critico", gray: "Pausado" }[name] || "Saudavel";
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function refreshAll() {
+      try {
+        const [qResp, aResp, pResp, dResp] = await Promise.all([
+          fetch("/v1/quotas/status", { headers }),
+          fetch("/v1/approvals", { headers }),
+          fetch("/v1/pipelines", { headers }),
+          fetch("/v1/decisions/recent", { headers }),
+        ]);
+        const q = await qResp.json();
+        const approvals = await aResp.json();
+        const pipelines = await pResp.json();
+        const decisions = await dResp.json();
+
+        document.getElementById("kSaved").textContent = (q.total_tokens_saved || 0).toLocaleString("pt-BR");
+        document.getElementById("kCache").textContent = (q.cache_hits || 0) + " / " + (q.mcp_delegations || 0);
+
+        const ollamaOn = Boolean(q.ollama_online);
+        document.getElementById("kOllama").textContent = ollamaOn ? (q.ollama_model || "Online") : "Offline";
+        const olTag = document.getElementById("kOllamaTag");
+        olTag.textContent = ollamaOn ? "Online" : "Parado";
+        olTag.className = "tag " + (ollamaOn ? "ok" : "warn");
+        const sideOl = document.getElementById("sideOllama");
+        sideOl.textContent = ollamaOn ? "ON" : "OFF";
+        sideOl.style.color = ollamaOn ? "#22c55e" : "#f59e0b";
+
+        const dsStatus = q.deepseek_online ? (q.deepseek_mode === "opencode_cli" ? "OpenCode" : "API OK") : "Inativo";
+        const dsCost = (q.deepseek_cost_usd || 0).toFixed(4);
+        document.getElementById("kDeepSeek").textContent = dsStatus + " ($" + dsCost + ")";
+
+        const hc = q.health_color || "green";
+        const dot = document.getElementById("healthDot");
+        dot.style.background = colorHex(hc);
+        dot.style.boxShadow = "0 0 8px " + colorHex(hc);
+        document.getElementById("healthLabel").textContent = healthPt(hc);
+
+        const recBadge = document.getElementById("recBadge");
+        recBadge.textContent = "Status: " + healthPt(hc);
+        recBadge.className = "tag " + (hc === "green" ? "ok" : (hc === "yellow" ? "warn" : "err"));
+
+        ["AUTO", "SUGGEST", "SHADOW"].forEach(m => {
+          document.getElementById("m" + m).classList.toggle("active", q.mode === m);
+        });
+        document.getElementById("modeExplanation").textContent = MODE_HELP[q.mode] || "";
+
+        // Approvals
+        const badge = document.getElementById("navApprovalsBadge");
+        if (approvals.length > 0) {
+          badge.style.display = "inline-block";
+          badge.textContent = String(approvals.length);
+        } else {
+          badge.style.display = "none";
+        }
+        const appBox = document.getElementById("approvalsBox");
+        if (!approvals.length) {
+          appBox.innerHTML = '<span style="color:var(--muted);font-size:13px;">Nenhuma tarefa aguardando aprovacao no momento.</span>';
+        } else {
+          appBox.innerHTML = approvals.map(d => `
+            <div class="approval-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>Tier ${d.detected_tier} &rarr; ${esc(d.recommended_model)}</strong>
+                <span class="tag warn mono">confianca ${Math.round((d.confidence || 0) * 100)}%</span>
+              </div>
+              <div style="color:var(--muted);font-size:12.5px;margin:5px 0;">${esc(d.reason)}</div>
+              <div class="mono" style="font-size:12px;color:var(--text-soft);margin-bottom:10px;">"${esc(d.prompt_preview)}"</div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button class="btn ok" onclick="resolveApp('${d.decision_id}','APPROVED',null)">Aprovar</button>
+                <button class="btn" onclick="resolveApp('${d.decision_id}','OVERRIDDEN',1)">Local (T1)</button>
+                <button class="btn" onclick="resolveApp('${d.decision_id}','OVERRIDDEN',2)">DeepSeek (T2)</button>
+                <button class="btn" onclick="resolveApp('${d.decision_id}','OVERRIDDEN',3)">Flash (T3)</button>
+                <button class="btn" onclick="resolveApp('${d.decision_id}','OVERRIDDEN',4)">Pro (T4)</button>
+                <button class="btn err" onclick="resolveApp('${d.decision_id}','REJECTED',null)">Cancelar</button>
+              </div>
+            </div>
+          `).join("");
+        }
+
+        // Pipelines
+        const pBody = document.getElementById("pipelinesBody");
+        if (!pipelines.length) {
+          pBody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Nenhum pipeline registrado ainda.</td></tr>';
+        } else {
+          pBody.innerHTML = pipelines.map(p => `
+            <tr>
+              <td class="mono">${esc(p.run_id)}</td>
+              <td>${esc(p.pipeline_name)}</td>
+              <td><span class="tag">${esc(p.status)}</span></td>
+              <td class="mono">${(p.steps || []).filter(s => s.status === 'COMPLETED').length}/${(p.steps || []).length}</td>
+              <td><button class="btn" onclick="resumePipe('${esc(p.run_id)}')">Retomar</button></td>
+            </tr>
+          `).join("");
+        }
+
+        // Tier Chart + Recent Decisions
+        renderTierDistribution(decisions);
+        renderDecisionsTable(decisions);
+
+        document.getElementById("lastUpdate").textContent = new Date().toLocaleTimeString("pt-BR");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderTierDistribution(decisions) {
+      const tiers = [
+        { id: 0, label: "Tier 0 — Cache / Script", color: "#22c55e", count: 0 },
+        { id: 1, label: "Tier 1 — Ollama Local", color: "#38bdf8", count: 0 },
+        { id: 2, label: "Tier 2 — DeepSeek / OpenCode", color: "#a78bfa", count: 0 },
+        { id: 3, label: "Tier 3 — Gemini Flash", color: "#f59e0b", count: 0 },
+        { id: 4, label: "Tier 4 — Gemini Pro / Claude", color: "#d97757", count: 0 },
+      ];
+      (decisions || []).forEach(d => {
+        const t = Number(d.detected_tier ?? d.tier ?? -1);
+        const slot = tiers.find(x => x.id === t);
+        if (slot) slot.count += 1;
+      });
+      const total = tiers.reduce((s, x) => s + x.count, 0);
+      if (total === 0) {
+        document.getElementById("tierChart").innerHTML =
+          '<div style="color:var(--muted);font-size:13px;padding:12px 4px;">Ainda nao ha roteamentos registrados. Abra a aba <strong>Simulador &amp; Acoes</strong> para testar o motor de decisao!</div>';
+        return;
+      }
+      document.getElementById("tierChart").innerHTML = tiers.map(t => {
+        const pct = Math.round((t.count / total) * 100);
+        return `
+          <div class="bar-block" style="margin:9px 0;">
+            <div class="bar-head">
+              <span><span class="dot" style="background:${t.color};"></span>${t.label}</span>
+              <span class="mono"><strong>${t.count}</strong> (${pct}%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${t.color};"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderDecisionsTable(decisions) {
+      const body = document.getElementById("decisionsBody");
+      if (!decisions || !decisions.length) {
+        body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Nenhuma decisao registrada ainda.</td></tr>';
+        return;
+      }
+      body.innerHTML = decisions.slice(0, 20).map(d => {
+        const dt = d.created_at ? new Date(d.created_at).toLocaleTimeString("pt-BR") : "—";
+        return `
+          <tr>
+            <td class="mono" style="color:var(--muted);">${dt}</td>
+            <td class="mono"><span class="tag claude">T${esc(d.detected_tier ?? d.tier ?? "?")}</span></td>
+            <td class="mono">${esc(d.recommended_model || d.model || "—")}</td>
+            <td><span class="tag">${esc(d.status || "OK")}</span></td>
+            <td style="color:var(--text-soft);font-size:12.5px;">${esc((d.reason || "").slice(0, 90))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderUsageCharts(m) {
+      const agy = m.antigravity_accounts || [];
+      const colors = ["#38bdf8", "#d97757"];
+
+      document.getElementById("barsChart").innerHTML = agy.length ? agy.map((a, idx) => {
+        const g5 = a.gemini_5h || {};
+        const gw = a.gemini_weekly || {};
+        const cw = a.claude_weekly || {};
+        const u5 = Math.round(g5.used_pct || 0), r5 = Math.round(g5.remaining_pct || 0);
+        const uw = Math.round(gw.used_pct || 0), rw = Math.round(gw.remaining_pct || 0);
+        const uc = Math.round(cw.used_pct || 0), rc = Math.round(cw.remaining_pct || 0);
+        const title = a.label || (idx === 0 ? "Conta A" : "Conta B");
+        return `
+          <div style="margin-bottom:${idx === agy.length - 1 ? 0 : 16}px;padding-bottom:${idx === agy.length - 1 ? 0 : 14}px;border-bottom:${idx === agy.length - 1 ? "none" : "1px solid var(--border)"};">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13.5px;font-weight:700;color:${colors[idx % 2]};">${esc(title)}</span>
+              <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Sincronizado" : "Offline"}</span>
+            </div>
+            <div class="bar-block">
+              <div class="bar-head"><span>Gemini &bull; Janela 5 Horas</span><span class="mono"><strong>${r5}% livre</strong> &bull; renova ${esc(g5.local_time || "—")} (${esc(g5.countdown || "—")})</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${u5}%;background:${barColor(u5 / 100)};"></div></div>
+            </div>
+            <div class="bar-block">
+              <div class="bar-head"><span>Gemini &bull; Cota Semanal</span><span class="mono"><strong>${rw}% livre</strong> &bull; renova ${esc(gw.local_time || "—")} (${esc(gw.countdown || "—")})</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${uw}%;background:${barColor(uw / 100)};"></div></div>
+            </div>
+            <div class="bar-block" style="margin-bottom:0;">
+              <div class="bar-head"><span>Claude / GPT &bull; Semanal</span><span class="mono"><strong>${rc}% livre</strong> &bull; renova ${esc(cw.local_time || "—")} (${esc(cw.countdown || "—")})</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${uc}%;background:${barColor(uc / 100)};"></div></div>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div style="color:var(--muted);">Nenhuma conta Antigravity detectada.</div>';
+
+      // Donut SVG
+      const remA = Math.round((agy[0]?.gemini_weekly?.remaining_pct) || 0);
+      const remB = Math.round((agy[1]?.gemini_weekly?.remaining_pct) || 0);
+      const avgRem = agy.length >= 2 ? Math.round((remA + remB) / 2) : remA;
+      const r = 70, cx = 92, cy = 92, circ = 2 * Math.PI * r;
+      const denom = agy.length >= 2 ? 200 : 100;
+      const dashA = (remA / denom) * circ;
+      const dashB = agy.length >= 2 ? (remB / denom) * circ : 0;
+
+      document.getElementById("donutChart").innerHTML = `
+        <svg width="184" height="184" viewBox="0 0 184 184">
+          <defs>
+            <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="rgba(255,255,255,0.07)" stroke-width="18" />
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#38bdf8" stroke-width="18" stroke-linecap="round"
+            stroke-dasharray="${Math.max(0, dashA - 2)} ${circ}" stroke-dashoffset="0" transform="rotate(-90 ${cx} ${cy})" filter="url(#glow)" />
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#d97757" stroke-width="18" stroke-linecap="round"
+            stroke-dasharray="${Math.max(0, dashB - 2)} ${circ}" stroke-dashoffset="${-dashA}" transform="rotate(-90 ${cx} ${cy})" filter="url(#glow)" />
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#f8fafc" font-size="28" font-weight="700" font-family="Cascadia Code, monospace">${avgRem}%</text>
+          <text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#8b95a7" font-size="11.5">pool livre semanal</text>
+        </svg>
+      `;
+
+      document.getElementById("donutLegend").innerHTML = `
+        <span><span class="dot" style="background:#38bdf8;"></span>Conta A: <strong class="mono">${remA}%</strong></span>
+        <span><span class="dot" style="background:#d97757;"></span>Conta B: <strong class="mono">${remB}%</strong></span>
+        <span><span class="dot" style="background:rgba(255,255,255,0.15);"></span>Usado: <strong class="mono">${100 - avgRem}%</strong></span>
+      `;
+
+      // Activity Bar Chart (Today vs Week conversations)
+      const oc = m.opencode || {};
+      const actItems = [
+        ...agy.map((a, idx) => ({
+          name: idx === 0 ? "Antigravity A" : "Antigravity B",
+          day: a.day_conversations || 0,
+          week: a.week_conversations || 0,
+          color: colors[idx % 2],
+        })),
+        { name: "OpenCode (msgs)", day: oc.day_messages || 0, week: oc.week_messages || 0, color: "#a78bfa" },
+      ];
+      const maxVal = Math.max(1, ...actItems.map(x => Math.max(x.day, x.week)));
+      document.getElementById("activityChart").innerHTML = actItems.map(x => {
+        const wDay = Math.round((x.day / maxVal) * 100);
+        const wWeek = Math.round((x.week / maxVal) * 100);
+        return `
+          <div style="margin-bottom:12px;">
+            <div class="bar-head">
+              <strong style="color:${x.color};">${esc(x.name)}</strong>
+              <span class="mono">Hoje: <strong>${x.day}</strong> &bull; Semana: <strong>${x.week}</strong></span>
+            </div>
+            <div class="bar-track" style="height:7px;margin-bottom:4px;"><div class="bar-fill" style="width:${wDay}%;background:${x.color};"></div></div>
+            <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${wWeek}%;background:${x.color};opacity:0.45;"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function refreshCliMonitor(force = false) {
+      try {
+        const resp = await fetch("/v1/cli-monitor" + (force ? "?refresh=true" : ""), { headers });
+        const m = await resp.json();
+        lastCliSnapshot = m;
+        renderUsageCharts(m);
+
+        document.getElementById("cliRecMain").textContent = m.recommended_antigravity_account || "Pronto";
+        document.getElementById("cliRecReason").textContent = m.recommendation_reason || "";
+
+        const agyCards = (m.antigravity_accounts || []).map(a => {
+          const g5 = a.gemini_5h || {};
+          const gw = a.gemini_weekly || {};
+          const cw = a.claude_weekly || {};
+          return `
+            <div class="card" style="margin-bottom:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong>${esc(a.label)}</strong>
+                <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Online" : "Offline"}</span>
+              </div>
+              <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
+                5h Gemini: <strong style="color:#fff;">${Math.round(g5.remaining_pct || 0)}%</strong> livre (${esc(g5.countdown || "—")})<br>
+                Semanal Gemini: <strong style="color:#fff;">${Math.round(gw.remaining_pct || 0)}%</strong> livre (${esc(gw.countdown || "—")})<br>
+                Semanal Claude: <strong style="color:#fff;">${Math.round(cw.remaining_pct || 0)}%</strong> livre<br>
+                Conversas: ${a.day_conversations || 0} hoje &bull; ${a.week_conversations || 0} sem &bull; ${a.total_conversations || 0} total
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const oc = m.opencode || {};
+        const ocCard = `
+          <div class="card" style="margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>OpenCode CLI</strong>
+              <span class="tag claude">${esc(oc.last_model || "DeepSeek")}</span>
+            </div>
+            <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
+              Hoje: <strong style="color:#fff;">${oc.day_messages || 0}</strong> msgs (${(oc.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Semana: <strong style="color:#fff;">${oc.week_messages || 0}</strong> msgs (${(oc.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Sess&otilde;es totais: ${oc.total_sessions || 0}<br>
+              Custo estimado: $${(oc.cost_usd || 0).toFixed(4)}
+            </div>
+          </div>
+        `;
+        document.getElementById("cliAccountsGrid").innerHTML = agyCards + ocCard;
+
+        const wins = m.active_windows || [];
+        document.getElementById("activeWinsCount").textContent = wins.length + (wins.length === 1 ? " ativo" : " ativos");
+        document.getElementById("cliWindowsBody").innerHTML = wins.length
+          ? wins.map(w => `<tr><td class="mono">${esc(w.pid)}</td><td><strong>${esc(w.tool)}</strong> <span class="mono" style="color:var(--muted);font-size:11.5px;">(${esc(w.process)})</span></td><td>${esc(w.account)}</td><td><span class="tag ok">${esc(w.status)}</span></td></tr>`).join("")
+          : '<tr><td colspan="4" style="color:var(--muted);">Nenhuma janela CLI de IA aberta no momento.</td></tr>';
+      } catch (e) {
+        document.getElementById("cliRecMain").textContent = "Erro ao consultar cotas";
+        document.getElementById("cliRecReason").textContent = String(e);
+      }
+    }
+
+    async function loadHardware() {
+      try {
+        const resp = await fetch("/v1/system/hardware", { headers });
+        const hw = await resp.json();
+        const models = (hw.ollama_models || []).join(", ") || "Nenhum modelo baixado";
+        document.getElementById("hwGrid").innerHTML = `
+          <div class="inset"><small style="color:var(--muted);">Processador / N&uacute;cleos</small><div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;">${hw.cpu_cores || "?"} cores</div><small style="color:var(--muted);">${esc(hw.os_name || "Windows")}</small></div>
+          <div class="inset"><small style="color:var(--muted);">Mem&oacute;ria RAM Total</small><div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;color:var(--cyan);">${hw.ram_gb || "?"} GB</div><small style="color:var(--muted);">Dispon&iacute;vel no sistema</small></div>
+          <div class="inset"><small style="color:var(--muted);">Placa de V&iacute;deo (GPU)</small><div class="mono" style="font-size:14px;font-weight:700;margin-top:4px;color:#fdba74;">${esc(hw.gpu_name || "Integrada / CPU")}</div><small style="color:var(--muted);">VRAM: ${hw.vram_gb || 0} GB</small></div>
+          <div class="inset"><small style="color:var(--muted);">Modelos Ollama Locais</small><div class="mono" style="font-size:13px;font-weight:700;margin-top:4px;color:#86efac;">${esc(models)}</div><small style="color:var(--muted);">${hw.ollama_running ? "Servi&ccedil;o rodando" : "Servi&ccedil;o parado"}</small></div>
+        `;
+      } catch (e) {
+        document.getElementById("hwGrid").innerHTML = '<div class="inset">Nao foi possivel ler hardware.</div>';
+      }
+    }
+
+    async function setMode(mode) {
+      await fetch("/v1/mode", { method: "POST", headers, body: JSON.stringify({ mode }) });
+      refreshAll();
+    }
+
+    async function resolveApp(id, action, overrideTier) {
+      const resp = await fetch("/v1/approvals/" + id, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action, override_tier: overrideTier }),
+      });
+      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+      refreshAll();
+    }
+
+    async function runTest(dryRun) {
+      const prompt = document.getElementById("testPrompt").value.trim();
+      if (!prompt) return;
+      document.getElementById("testOutput").textContent = "// Processando...";
+      const url = dryRun ? "/v1/suggest" : "/v1/route";
+      const resp = await fetch(url, { method: "POST", headers, body: JSON.stringify({ prompt, dry_run: dryRun }) });
+      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+      refreshAll();
+    }
+
+    async function resumePipe(runId) {
+      const resp = await fetch("/v1/pipelines/" + runId + "/resume", { method: "POST", headers });
+      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+    }
+
+    async function testMcp() {
+      const resp = await fetch("/v1/mcp/test", { method: "POST", headers });
+      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+    }
+
+    async function runDiet() {
+      const folder = document.getElementById("dietFolder").value.trim();
+      if (!folder) return;
+      const resp = await fetch("/v1/workspace-diet", { method: "POST", headers, body: JSON.stringify({ folder }) });
+      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+    }
+
+    const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
+    sse.onmessage = () => refreshAll();
+    refreshCliMonitor().then(() => refreshAll());
+    loadHardware();
+    setInterval(refreshAll, 15000);
+    setInterval(refreshCliMonitor, 6000);
+  </script>
+</body>
+</html>

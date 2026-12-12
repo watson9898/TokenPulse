@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+data/
+logs/
+.env
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.bak
+*.omni.bak
+.DS_Store
+Thumbs.db
