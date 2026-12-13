@@ -267,6 +267,79 @@ class Repository:
                 "mcp_delegations": int(row["mcp_delegations"]) if row else 0,
             }
 
+    async def get_savings_history(self, period: str = "day") -> dict[str, Any]:
+        """Historico de economia de tokens agrupado por hora (day=24h) ou dia (week=7d, month=30d)."""
+        now_local = datetime.now().astimezone()
+        if period == "month":
+            num_buckets = 30
+            start_local = (now_local - timedelta(days=num_buckets - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            keys = [(start_local + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(num_buckets)]
+            labels = [(start_local + timedelta(days=i)).strftime("%d/%m") for i in range(num_buckets)]
+            full_labels = [(start_local + timedelta(days=i)).strftime("%d/%m/%Y") for i in range(num_buckets)]
+        elif period == "week":
+            num_buckets = 7
+            start_local = (now_local - timedelta(days=num_buckets - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            keys = [(start_local + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(num_buckets)]
+            labels = [(start_local + timedelta(days=i)).strftime("%d/%m") for i in range(num_buckets)]
+            full_labels = [(start_local + timedelta(days=i)).strftime("%d/%m/%Y") for i in range(num_buckets)]
+        else:
+            period = "day"
+            num_buckets = 24
+            start_local = (now_local - timedelta(hours=num_buckets - 1)).replace(minute=0, second=0, microsecond=0)
+            keys = [(start_local + timedelta(hours=i)).strftime("%Y-%m-%d %H") for i in range(num_buckets)]
+            labels = [(start_local + timedelta(hours=i)).strftime("%Hh") for i in range(num_buckets)]
+            full_labels = [(start_local + timedelta(hours=i)).strftime("%d/%m %H:00") for i in range(num_buckets)]
+
+        start_utc_iso = start_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+        buckets: dict[str, dict[str, int]] = {k: {"saved": 0, "calls": 0} for k in keys}
+
+        async with self.db.read_connection() as conn:
+            cur = await conn.execute(
+                """
+                SELECT created_at, estimated_pro_tokens_saved
+                FROM usage_ledger
+                WHERE status = 'COMMITTED' AND created_at >= ?
+                """,
+                (start_utc_iso,),
+            )
+            rows = await cur.fetchall()
+
+        for r in rows:
+            raw_ts = str(r["created_at"] or "")
+            try:
+                dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00")).astimezone()
+                bkey = dt.strftime("%Y-%m-%d %H") if period == "day" else dt.strftime("%Y-%m-%d")
+                if bkey in buckets:
+                    buckets[bkey]["saved"] += int(r["estimated_pro_tokens_saved"] or 0)
+                    buckets[bkey]["calls"] += 1
+            except Exception:
+                continue
+
+        points = []
+        total_saved = 0
+        total_calls = 0
+        peak_val = 0
+        peak_label = "—"
+        for k, lbl, flbl in zip(keys, labels, full_labels):
+            sv = buckets[k]["saved"]
+            cl = buckets[k]["calls"]
+            total_saved += sv
+            total_calls += cl
+            if sv > peak_val:
+                peak_val = sv
+                peak_label = flbl
+            points.append({"label": lbl, "full_label": flbl, "saved": sv, "calls": cl})
+
+        return {
+            "period": period,
+            "total_saved": total_saved,
+            "total_calls": total_calls,
+            "peak_value": peak_val,
+            "peak_label": peak_label,
+            "avg_value": round(total_saved / max(1, len(points))),
+            "points": points,
+        }
+
     async def get_cached_response(self, cache_key: str) -> dict[str, Any] | None:
         now = utc_now_iso()
         async with self.db.write_connection() as conn:

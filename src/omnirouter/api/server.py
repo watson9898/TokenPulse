@@ -300,6 +300,12 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     async def api_recent_decisions(_auth: None = Depends(require_auth)) -> list[dict[str, Any]]:
         return await state["repo"].list_recent_decisions(limit=25)
 
+    @app.get("/v1/finops/history")
+    async def api_finops_history(
+        period: str = "day", _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        return await state["repo"].get_savings_history(period=period)
+
     @app.get("/v1/system/hardware")
     async def api_system_hardware(_auth: None = Depends(require_auth)) -> dict[str, Any]:
         c: AppConfig = state["cfg"]
