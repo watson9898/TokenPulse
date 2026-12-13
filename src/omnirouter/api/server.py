@@ -71,11 +71,19 @@ class ApplyOllamaBody(BaseModel):
 
 
 class AccountManageBody(BaseModel):
-    account_id: str
-    label: str
+    account_id: str = ""
+    label: str = ""
     provider_type: str = "gemini_api"
     daily_token_limit: int = 1000000
     weekly_token_limit: int = 5000000
+
+
+class AccountConnectBody(BaseModel):
+    provider_type: str = "gemini_api"
+    account_name: str = ""
+    profile_name: str = ""
+    api_key: str = ""
+    launch_login: bool = True
 
 
 def _recommend_ollama_for_hardware(p: HardwareProfile) -> dict[str, Any]:
@@ -155,14 +163,25 @@ def create_app(project_root: Path | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        import os
+        import threading
         await state["db"].initialize()
         await state["engine"].initialize()
+        # Pre-aquece o monitor de CLIs em background para abertura instantanea do dashboard
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            from omnirouter.core.cli_monitor import collect_cli_monitor_snapshot
+
+            threading.Thread(
+                target=collect_cli_monitor_snapshot,
+                kwargs={"force_refresh": False},
+                daemon=True,
+            ).start()
         yield
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.9",
-        version="2.9.0",
+        title="TokenPulse v2.10",
+        version="2.10.0",
         description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
         lifespan=lifespan,
     )
@@ -178,6 +197,10 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     # ------------------------------------------------------------------
     # Web UI: Setup Wizard & Dashboard
     # ------------------------------------------------------------------
+    @app.get("/health", include_in_schema=False)
+    async def health() -> dict[str, bool]:
+        return {"ok": True}
+
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon() -> Response:
         for name in ("central_ia.ico", "tokenpulse.ico"):
@@ -491,6 +514,248 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         state["engine"].secrets = new_secrets
         await state["repo"].delete_account(account_id)
         return {"ok": True, "accounts": accs}
+
+    @app.post("/v1/accounts/connect")
+    async def api_accounts_connect(
+        body: AccountConnectBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        import os
+        import re
+        import shutil
+        import subprocess
+        import yaml
+        from omnirouter.core.cli_monitor import (
+            _resolve_real_home,
+            invalidate_cli_monitor_cache,
+        )
+
+        try:
+            prov_enum = normalize_provider_type(body.provider_type)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Provedor invalido: '{body.provider_type}'.",
+            ) from exc
+
+        c: AppConfig = state["cfg"]
+        home = _resolve_real_home()
+        qpath = c.project_root / "config" / "quotas.yaml"
+        qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
+        existing_accs = list(qdata.get("accounts") or [])
+
+        import threading
+        from omnirouter.core.process_utils import hidden_subprocess_kwargs
+
+        raw_name = body.account_name.strip()
+        raw_profile = body.profile_name.strip()
+        slug = ""
+        profile_name = raw_profile
+        label = raw_name
+        cli_profile_dir = ""
+        launched_login = False
+        message = ""
+
+        def _spawn_silent_oauth(cmd_args: list[str], extra_env: dict[str, str] | None = None) -> bool:
+            """Executa login OAuth 100% em background (abre so o navegador, ZERO tela azul PowerShell)."""
+            if not body.launch_login or os.environ.get("TOKENPULSE_NO_LAUNCH_LOGIN") == "1":
+                return False
+            env = os.environ.copy()
+            if extra_env:
+                env.update(extra_env)
+            try:
+                proc = subprocess.Popen(
+                    cmd_args,
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    **hidden_subprocess_kwargs(),
+                )
+            except Exception:
+                return False
+
+            def _watch() -> None:
+                try:
+                    proc.wait(timeout=300)
+                except Exception:
+                    pass
+                invalidate_cli_monitor_cache()
+                try:
+                    from omnirouter.core.cli_monitor import collect_cli_monitor_snapshot
+                    collect_cli_monitor_snapshot(force_refresh=True)
+                except Exception:
+                    pass
+                state["hub"].publish({"type": "account_connected", "provider_type": prov_enum.value})
+
+            threading.Thread(target=_watch, daemon=True).start()
+            return True
+
+        def _spawn_modern_tui(cmd_args: list[str]) -> bool:
+            """Para CLIs interativos de menu (TUI), usa Windows Terminal escuro (nunca tela azul PowerShell)."""
+            if not body.launch_login or os.environ.get("TOKENPULSE_NO_LAUNCH_LOGIN") == "1":
+                return False
+            if os.name == "nt":
+                wt = shutil.which("wt") or shutil.which("wt.exe")
+                if wt:
+                    subprocess.Popen([wt, "new-tab", "--title", "TokenPulse - Conectar Conta", *cmd_args])
+                    return True
+                creationflags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
+                subprocess.Popen(["cmd.exe", "/c", *cmd_args], creationflags=creationflags)
+                return True
+            return False
+
+        if prov_enum.value == "gemini_api":
+            agy_env: dict[str, str] = {}
+            if raw_profile.lower() == "default":
+                slug = "account_a"
+                profile_name = "default"
+                label = raw_name or "Antigravity (Conta Principal)"
+                cli_profile_dir = ".profiles/account_a"
+                agy_env["USERPROFILE"] = str(home)
+            else:
+                if raw_profile:
+                    prof_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", raw_profile.lower()).strip("_") or "conta"
+                    profile_name = raw_profile
+                elif raw_name:
+                    base_from_email = raw_name.split("@")[0] if "@" in raw_name else raw_name
+                    prof_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", base_from_email.lower()).strip("_") or "conta"
+                    profile_name = prof_slug
+                else:
+                    profiles_root = home / ".agy-profiles"
+                    idx = 2
+                    while (profiles_root / f"conta_{idx}").exists():
+                        idx += 1
+                    prof_slug = f"conta_{idx}"
+                    profile_name = prof_slug
+
+                profile_dir = home / ".agy-profiles" / profile_name
+                profile_dir.mkdir(parents=True, exist_ok=True)
+                slug = f"agy_{prof_slug}" if not prof_slug.startswith("agy_") else prof_slug
+                label = raw_name or f"Antigravity — {profile_name}"
+                cli_profile_dir = str(profile_dir)
+                agy_env["USERPROFILE"] = str(profile_dir)
+                agy_env["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1"
+
+            agy_exe = Path(os.environ.get("LOCALAPPDATA", "")) / "agy" / "bin" / "agy.exe"
+            if agy_exe.exists():
+                launched_login = _spawn_silent_oauth([str(agy_exe), "login"], extra_env=agy_env)
+                message = (
+                    "Abrindo login oficial Google no seu navegador (sem janela de terminal). "
+                    "Apos autenticar, o TokenPulse detecta seu e-mail e monitora automaticamente!"
+                )
+            else:
+                message = (
+                    "Conta preparada, mas agy.exe nao foi encontrado em %LOCALAPPDATA%\\agy\\bin. "
+                    "Instale o Antigravity CLI para login automatico."
+                )
+
+        elif prov_enum.value == "claude_code":
+            slug = "account_claude"
+            label = raw_name or "Claude Code (Anthropic)"
+            cli_profile_dir = str(home / ".claude")
+            claude_bin = shutil.which("claude") or str(home / ".local" / "bin" / "claude.exe")
+            launched_login = _spawn_silent_oauth([str(claude_bin), "auth", "login"])
+            message = "Abrindo login oficial do Claude no navegador (sem janela de terminal). Apos autenticar, o monitoramento inicia automaticamente!"
+
+        elif prov_enum.value == "openai_codex":
+            slug = "account_codex"
+            label = raw_name or "OpenAI Codex (ChatGPT)"
+            cli_profile_dir = str(home / ".codex")
+            codex_cmd = shutil.which("codex.cmd") or shutil.which("codex") or "codex"
+            if str(codex_cmd).lower().endswith(".ps1"):
+                codex_cmd = str(Path(codex_cmd).with_suffix(".cmd"))
+            launched_login = _spawn_silent_oauth([str(codex_cmd), "login"])
+            message = "Abrindo login oficial do ChatGPT / Codex no navegador (sem janela de terminal). Apos autenticar, a cota oficial sera lida automaticamente!"
+
+        elif prov_enum.value == "opencode_cli":
+            slug = "account_opencode"
+            label = raw_name or "OpenCode CLI"
+            cli_profile_dir = str(home / ".local" / "share" / "opencode")
+            oc_cmd = shutil.which("opencode.cmd") or shutil.which("opencode") or "opencode"
+            if str(oc_cmd).lower().endswith(".ps1"):
+                oc_cmd = str(Path(oc_cmd).with_suffix(".cmd"))
+            launched_login = _spawn_modern_tui([str(oc_cmd), "auth", "login"])
+            message = "Assistente do OpenCode aberto no terminal! Apos conectar seu provedor, o consumo sera monitorado automaticamente."
+
+        elif prov_enum.value == "deepseek_api":
+            slug = "account_deepseek"
+            label = raw_name or "DeepSeek API"
+            cli_profile_dir = ".profiles/account_deepseek"
+            api_key = body.api_key.strip()
+            if not api_key:
+                raise HTTPException(status_code=400, detail="Informe a chave API do DeepSeek para conectar.")
+            env_path = c.project_root / ".env"
+            lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+            updated = False
+            new_lines = []
+            for ln in lines:
+                if ln.strip().startswith("DEEPSEEK_API_KEY="):
+                    new_lines.append(f"DEEPSEEK_API_KEY={api_key}")
+                    updated = True
+                else:
+                    new_lines.append(ln)
+            if not updated:
+                new_lines.append(f"DEEPSEEK_API_KEY={api_key}")
+            env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+            os.environ["DEEPSEEK_API_KEY"] = api_key
+            message = "Chave DeepSeek API conectada com sucesso! Monitoramento ativo."
+
+        elif prov_enum.value == "ollama":
+            slug = "account_ollama"
+            label = raw_name or "Ollama Local (Gratis)"
+            cli_profile_dir = ".profiles/account_ollama"
+            ollama_bin = shutil.which("ollama")
+            if ollama_bin and body.launch_login and os.environ.get("TOKENPULSE_NO_LAUNCH_LOGIN") != "1":
+                from omnirouter.core.process_utils import hidden_subprocess_kwargs
+                try:
+                    subprocess.Popen(
+                        [ollama_bin, "serve"],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        **hidden_subprocess_kwargs(),
+                    )
+                except Exception:
+                    pass
+            message = "Ollama Local conectado! Sem login necessario — monitorando GPU/CPU local."
+
+        # Upsert automatico em quotas.yaml sem exigir limite manual
+        accs = [a for a in existing_accs if a.get("account_id") != slug]
+        accs.append({
+            "account_id": slug,
+            "label": label,
+            "enabled": True,
+            "provider_type": prov_enum.value,
+            "api_key_env": f"{slug.upper()}_API_KEY" if prov_enum.value != "deepseek_api" else "DEEPSEEK_API_KEY",
+            "cli_profile_dir": cli_profile_dir or f".profiles/{slug}",
+            "daily_token_limit": 1000000,
+            "weekly_token_limit": 5000000,
+            "daily_request_limit": 500,
+            "weekly_request_limit": 2500,
+            "rpm_limit": 15,
+            "tpm_limit": 250000,
+        })
+        qdata["accounts"] = accs
+        qpath.write_text(yaml.safe_dump(qdata, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        new_cfg, new_secrets = load_config(c.project_root)
+        state["cfg"] = new_cfg
+        state["secrets"] = new_secrets
+        state["engine"].config = new_cfg
+        state["engine"].secrets = new_secrets
+        await state["repo"].upsert_accounts(new_cfg.accounts)
+        invalidate_cli_monitor_cache()
+        state["hub"].publish({"type": "account_connected", "account_id": slug, "provider_type": prov_enum.value})
+
+        return {
+            "ok": True,
+            "account_id": slug,
+            "label": label,
+            "provider_type": prov_enum.value,
+            "profile_name": profile_name,
+            "launched_login": launched_login,
+            "message": message,
+        }
 
     @app.get("/v1/arsenal")
     async def api_arsenal(_auth: None = Depends(require_auth)) -> dict[str, Any]:

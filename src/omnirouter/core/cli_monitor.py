@@ -1,12 +1,14 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -17,8 +19,65 @@ from omnirouter.core.process_utils import hidden_subprocess_kwargs
 _QUOTA_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _QUOTA_REFRESHING: set[str] = set()
 _QUOTA_CACHE_TTL_SECONDS = 45.0
+_EMAIL_CACHE: dict[str, tuple[float, str | None]] = {}
+_EMAIL_CACHE_TTL_SECONDS = 300.0
 _WINDOWS_CACHE: tuple[float, list[dict[str, Any]]] = (0.0, [])
 _WINDOWS_CACHE_TTL_SECONDS = 12.0
+_SNAPSHOT_CACHE: tuple[float, dict[str, Any]] | None = None
+_SNAPSHOT_CACHE_TTL_SECONDS = 15.0
+_SNAPSHOT_REFRESHING = False
+_SNAPSHOT_LOCK = threading.Lock()
+
+
+def invalidate_cli_monitor_cache() -> None:
+    """Limpa caches de cota e autenticacao apos login/conexao de nova conta."""
+    global _SNAPSHOT_CACHE
+    _QUOTA_CACHE.clear()
+    _EMAIL_CACHE.clear()
+    with _SNAPSHOT_LOCK:
+        _SNAPSHOT_CACHE = None
+
+
+def fetch_agy_account_email(profile_dir: Path | None = None, force: bool = False) -> str | None:
+    """Detecta o e-mail Google autenticado em um perfil Antigravity via 'agy login --status'."""
+    cache_key = str(profile_dir) if profile_dir else "default"
+    now_mono = time.monotonic()
+    if not force and cache_key in _EMAIL_CACHE:
+        ts, cached_email = _EMAIL_CACHE[cache_key]
+        if (now_mono - ts) < _EMAIL_CACHE_TTL_SECONDS:
+            return cached_email
+
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    agy_exe = Path(local_app) / "agy" / "bin" / "agy.exe"
+    if not agy_exe.exists():
+        return None
+
+    env = os.environ.copy()
+    if profile_dir is not None:
+        env["USERPROFILE"] = str(profile_dir)
+        env["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1"
+    else:
+        env["USERPROFILE"] = str(_resolve_real_home())
+
+    email: str | None = None
+    try:
+        out = subprocess.check_output(
+            [str(agy_exe), "login", "--status"],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=10,
+            **hidden_subprocess_kwargs(),
+        ).strip()
+        m = re.search(r"Signed in as\s+([^\s()]+@[^\s()]+)", out, flags=re.IGNORECASE)
+        if m:
+            email = m.group(1).strip()
+    except Exception:
+        email = None
+
+    _EMAIL_CACHE[cache_key] = (now_mono, email)
+    return email
 
 
 def _window_start_epochs() -> tuple[float, float]:
@@ -88,6 +147,8 @@ def fetch_official_agy_usage(profile_dir: Path | None = None, force: bool = Fals
     if profile_dir is not None:
         env["USERPROFILE"] = str(profile_dir)
         env["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1"
+    else:
+        env["USERPROFILE"] = str(_resolve_real_home())
 
     try:
         out = subprocess.check_output(
@@ -127,7 +188,9 @@ def fetch_official_agy_usage(profile_dir: Path | None = None, force: bool = Fals
         _QUOTA_CACHE[cache_key] = (now_mono, parsed)
         return parsed
     except Exception as exc:
-        return {"ok": False, "error": str(exc), "buckets": {}}
+        err_res = {"ok": False, "error": str(exc), "buckets": {}}
+        _QUOTA_CACHE[cache_key] = (now_mono, err_res)
+        return err_res
 
 
 def scan_active_cli_windows() -> list[dict[str, Any]]:
@@ -203,15 +266,15 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
         tool = None
         account = None
 
-        if "primary" in cmd_low:
+        if "watsonlopes98" in cmd_low:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
-            account = "Account A (Primary)"
-        elif "secondary" in cmd_low:
+            account = "watsonlopes98@gmail.com (Conta A)"
+        elif "watsonvitor98" in cmd_low:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
-            account = "Account B (Secondary)"
+            account = "watsonvitor98@gmail.com (Conta B)"
         elif name.lower() == "agy.exe":
             tool = "Antigravity Agent (agy.exe)"
-            account = "Account B (Secondary)" if "secondary" in cmd_low else "Account A (Primary)"
+            account = "watsonvitor98@gmail.com (Conta B)" if "watsonvitor98" in cmd_low else "watsonlopes98@gmail.com (Conta A)"
         elif "terminais\\opencode" in cmd_low or name.lower() == "opencode.exe" or ("opencode" in cmd_low and name.lower() == "node.exe"):
             tool = "OpenCode CLI (DeepSeek)"
             account = "opencode-free"
@@ -250,6 +313,8 @@ def _scan_antigravity_brain(
     day_ts: float,
     week_ts: float,
     official_quota: dict[str, Any],
+    profile_name: str = "default",
+    email: str | None = None,
 ) -> dict[str, Any]:
     total_convs = 0
     day_convs = 0
@@ -294,6 +359,8 @@ def _scan_antigravity_brain(
 
     return {
         "account_id": account_id,
+        "profile_name": profile_name,
+        "email": email,
         "label": label,
         "total_conversations": total_convs,
         "day_conversations": day_convs,
@@ -303,6 +370,7 @@ def _scan_antigravity_brain(
         "estimated_day_tokens": day_bytes // 4,
         "estimated_week_tokens": week_bytes // 4,
         "quota_ok": bool(official_quota.get("ok")),
+        "logged_in": bool(email or official_quota.get("ok")),
         "gemini_weekly": g_week,
         "gemini_5h": g_5h,
         "claude_weekly": c_week,
@@ -664,101 +732,157 @@ def _scan_codex_cli(
     return result
 
 
-def collect_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
-    """Coleta cotas oficiais (Antigravity, Codex, Claude Code, OpenCode) e janelas CLI/IDE abertas."""
+def _discover_antigravity_profiles(home: Path) -> list[tuple[str, str, Path | None]]:
+    """Descobre o perfil padrao e todos os perfis isolados em ~/.agy-profiles/*."""
+    discovered: list[tuple[str, str, Path | None]] = [("account_a", "default", None)]
+    profiles_root = home / ".agy-profiles"
+    if profiles_root.exists() and profiles_root.is_dir():
+        extra_dirs = sorted(
+            [p for p in profiles_root.iterdir() if p.is_dir() and not p.name.startswith(".")],
+            key=lambda p: p.name.lower(),
+        )
+        for idx, pdir in enumerate(extra_dirs):
+            slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", pdir.name.lower()).strip("_") or f"profile_{idx + 1}"
+            acc_id = "account_b" if idx == 0 else f"agy_{slug}"
+            discovered.append((acc_id, pdir.name, pdir))
+    return discovered
+
+
+def _build_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
+    """Executa a coleta real em paralelo (ThreadPoolExecutor) para maxima velocidade."""
     home = _resolve_real_home()
     day_ts, week_ts = _window_start_epochs()
+    profiles = _discover_antigravity_profiles(home)
 
-    active_windows = scan_active_cli_windows()
-
-    quota_a = fetch_official_agy_usage(profile_dir=None, force=force_refresh)
-    quota_b = fetch_official_agy_usage(
-        profile_dir=home / ".agy-profiles" / "secondary",
-        force=force_refresh,
-    )
-
-    conta_a = _scan_antigravity_brain(
-        label="Antigravity Pro — Account A (Primary)",
-        account_id="account_a",
-        brain_dirs=[
-            home / ".gemini" / "antigravity-cli" / "brain",
-            home / ".gemini" / "antigravity-ide" / "brain",
-            home / ".gemini" / "antigravity" / "brain",
-        ],
-        day_ts=day_ts,
-        week_ts=week_ts,
-        official_quota=quota_a,
-    )
-    conta_b = _scan_antigravity_brain(
-        label="Antigravity Pro — Account B (Secondary)",
-        account_id="account_b",
-        brain_dirs=[
-            home / ".agy-profiles" / "secondary" / ".gemini" / "antigravity-cli" / "brain",
-            home / ".agy-profiles" / "secondary" / ".gemini" / "antigravity-ide" / "brain",
-            home / ".agy-profiles" / "secondary" / ".gemini" / "antigravity" / "brain",
-        ],
-        day_ts=day_ts,
-        week_ts=week_ts,
-        official_quota=quota_b,
-    )
-
-    # Recomendacao baseada na cota REAL disponivel (Semanal efetiva * 5h)
-    a_w = float((conta_a["gemini_weekly"] or {}).get("remaining_pct", 0.0))
-    a_5 = float((conta_a["gemini_5h"] or {}).get("remaining_pct", 0.0))
-    b_w = float((conta_b["gemini_weekly"] or {}).get("remaining_pct", 0.0))
-    b_5 = float((conta_b["gemini_5h"] or {}).get("remaining_pct", 0.0))
-
-    avail_a = min(a_w, a_5) if a_w > 0 else 0.0
-    avail_b = min(b_w, b_5) if b_w > 0 else 0.0
-
-    if avail_a >= avail_b and avail_a > 0:
-        recommended_account = conta_a["label"]
-        b_reset = (conta_b["gemini_weekly"] or {}).get("local_time", "em breve")
-        b_cd = (conta_b["gemini_weekly"] or {}).get("countdown", "")
-        recommendation_reason = (
-            f"Conta A tem {a_w:.0f}% semanal e {a_5:.0f}% na janela de 5h. "
-            f"Conta B esta com {b_w:.0f}% semanal (renova {b_reset} — {b_cd})."
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        f_windows = pool.submit(scan_active_cli_windows)
+        f_opencode = pool.submit(
+            _scan_opencode_db,
+            home / ".local" / "share" / "opencode" / "opencode.db",
+            day_ts,
+            week_ts,
         )
-    elif avail_b > 0:
-        recommended_account = conta_b["label"]
-        a_reset = (conta_a["gemini_weekly"] or {}).get("local_time", "em breve")
-        a_cd = (conta_a["gemini_weekly"] or {}).get("countdown", "")
-        recommendation_reason = (
-            f"Conta B tem {b_w:.0f}% semanal e {b_5:.0f}% na janela de 5h. "
-            f"Conta A esta com {a_w:.0f}% semanal (renova {a_reset} — {a_cd})."
-        )
+        f_quotas = {
+            acc_id: pool.submit(fetch_official_agy_usage, prof_dir, force_refresh)
+            for acc_id, _prof_name, prof_dir in profiles
+        }
+        f_emails = {
+            acc_id: pool.submit(fetch_agy_account_email, prof_dir, force_refresh)
+            for acc_id, _prof_name, prof_dir in profiles
+        }
+
+        active_windows = f_windows.result()
+        f_claude = pool.submit(_scan_claude_code, home / ".claude", day_ts, week_ts, active_windows)
+        f_codex = pool.submit(_scan_codex_cli, home / ".codex", day_ts, week_ts, active_windows)
+
+        def _scan_one_agy(acc_id: str, prof_name: str, prof_dir: Path | None) -> dict[str, Any]:
+            quota_data = f_quotas[acc_id].result()
+            email = f_emails[acc_id].result()
+            if email:
+                label = f"Antigravity — {email}"
+            elif prof_dir is None:
+                label = "Antigravity (Conta Principal)"
+            else:
+                label = f"Antigravity — {prof_name}"
+
+            base_gemini = (prof_dir / ".gemini") if prof_dir is not None else (home / ".gemini")
+            return _scan_antigravity_brain(
+                label=label,
+                account_id=acc_id,
+                profile_name=prof_name,
+                email=email,
+                brain_dirs=[
+                    base_gemini / "antigravity-cli" / "brain",
+                    base_gemini / "antigravity-ide" / "brain",
+                    base_gemini / "antigravity" / "brain",
+                ],
+                day_ts=day_ts,
+                week_ts=week_ts,
+                official_quota=quota_data,
+            )
+
+        f_agy_cards = [
+            pool.submit(_scan_one_agy, acc_id, prof_name, prof_dir)
+            for acc_id, prof_name, prof_dir in profiles
+        ]
+        antigravity_accounts = [f.result() for f in f_agy_cards]
+        opencode_stats = f_opencode.result()
+        claude_stats = f_claude.result()
+        codex_stats = f_codex.result()
+
+    # Recomendacao baseada na cota REAL disponivel entre todas as contas conectadas
+    ranked: list[tuple[float, float, float, dict[str, Any]]] = []
+    for acct in antigravity_accounts:
+        w_pct = float((acct["gemini_weekly"] or {}).get("remaining_pct", 0.0))
+        h5_pct = float((acct["gemini_5h"] or {}).get("remaining_pct", 0.0))
+        avail = min(w_pct, h5_pct) if w_pct > 0 else 0.0
+        ranked.append((avail, w_pct, h5_pct, acct))
+
+    ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+    if ranked and ranked[0][0] > 0:
+        best_avail, best_w, best_5, best_acct = ranked[0]
+        recommended_account = best_acct["label"]
+        if len(ranked) > 1:
+            other_w, _, _, other_acct = ranked[1][1], ranked[1][2], ranked[1][0], ranked[1][3]
+            o_reset = (other_acct["gemini_weekly"] or {}).get("local_time", "em breve")
+            o_cd = (other_acct["gemini_weekly"] or {}).get("countdown", "")
+            recommendation_reason = (
+                f"{best_acct['label']} tem {best_w:.0f}% semanal e {best_5:.0f}% na janela de 5h. "
+                f"{other_acct['label']} esta com {other_w:.0f}% semanal (renova {o_reset} — {o_cd})."
+            )
+        else:
+            recommendation_reason = (
+                f"{best_acct['label']} tem {best_w:.0f}% semanal e {best_5:.0f}% na janela de 5h disponivel."
+            )
     else:
         recommended_account = "Ollama CLI (Local Gratis) / OpenCode"
         recommendation_reason = (
-            "Ambas as contas Antigravity estao sem cota Gemini disponivel agora. "
+            "Nenhuma conta Antigravity com cota Gemini disponivel agora (ou conecte uma conta). "
             "Use o Ollama CLI local ate a proxima renovacao."
         )
-
-    opencode_stats = _scan_opencode_db(
-        home / ".local" / "share" / "opencode" / "opencode.db",
-        day_ts=day_ts,
-        week_ts=week_ts,
-    )
-    claude_stats = _scan_claude_code(
-        home / ".claude",
-        day_ts=day_ts,
-        week_ts=week_ts,
-        active_windows=active_windows,
-    )
-    codex_stats = _scan_codex_cli(
-        home / ".codex",
-        day_ts=day_ts,
-        week_ts=week_ts,
-        active_windows=active_windows,
-    )
 
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "active_windows": active_windows,
-        "antigravity_accounts": [conta_a, conta_b],
+        "antigravity_accounts": antigravity_accounts,
         "recommended_antigravity_account": recommended_account,
         "recommendation_reason": recommendation_reason,
         "opencode": opencode_stats,
         "claude_code": claude_stats,
         "codex": codex_stats,
     }
+
+
+def collect_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
+    """Coleta cotas oficiais com cache stale-while-revalidate (<5ms warm, paralelo no refresh)."""
+    global _SNAPSHOT_CACHE, _SNAPSHOT_REFRESHING
+    now_mono = time.monotonic()
+
+    if not force_refresh:
+        with _SNAPSHOT_LOCK:
+            cached = _SNAPSHOT_CACHE
+        if cached is not None:
+            ts, data = cached
+            if (now_mono - ts) < _SNAPSHOT_CACHE_TTL_SECONDS:
+                return data
+            with _SNAPSHOT_LOCK:
+                should_bg = not _SNAPSHOT_REFRESHING
+                if should_bg:
+                    _SNAPSHOT_REFRESHING = True
+            if should_bg:
+                def _bg_refresh() -> None:
+                    global _SNAPSHOT_CACHE, _SNAPSHOT_REFRESHING
+                    try:
+                        fresh = _build_cli_monitor_snapshot(force_refresh=False)
+                        with _SNAPSHOT_LOCK:
+                            _SNAPSHOT_CACHE = (time.monotonic(), fresh)
+                    finally:
+                        with _SNAPSHOT_LOCK:
+                            _SNAPSHOT_REFRESHING = False
+                threading.Thread(target=_bg_refresh, daemon=True).start()
+            return data
+
+    fresh = _build_cli_monitor_snapshot(force_refresh=force_refresh)
+    with _SNAPSHOT_LOCK:
+        _SNAPSHOT_CACHE = (time.monotonic(), fresh)
+    return fresh

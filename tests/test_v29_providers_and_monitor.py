@@ -10,7 +10,11 @@ from fastapi.testclient import TestClient
 
 from omnirouter.api.server import create_app
 from omnirouter.config import load_config
-from omnirouter.core.cli_monitor import _scan_claude_code, _scan_codex_cli
+from omnirouter.core.cli_monitor import (
+    _discover_antigravity_profiles,
+    _scan_claude_code,
+    _scan_codex_cli,
+)
 from omnirouter.core.quota_manager import QuotaManager
 from omnirouter.domain.enums import ComplexityTier, ProviderType, normalize_provider_type
 from omnirouter.domain.models import AccountConfig
@@ -169,3 +173,48 @@ def test_accounts_manage_api_supports_claude_codex_and_delete(tmp_path: Path) ->
         ids_in_db = [a["account_id"] for a in r_status.json()["accounts"]]
         assert "acc_codex" not in ids_in_db
         assert "acc_claude" in ids_in_db
+
+
+def test_discover_antigravity_profiles_dynamic(tmp_path: Path) -> None:
+    profiles_dir = tmp_path / ".agy-profiles"
+    (profiles_dir / "alpha").mkdir(parents=True)
+    (profiles_dir / "trabalho").mkdir(parents=True)
+
+    discovered = _discover_antigravity_profiles(tmp_path)
+    names = [p[1] for p in discovered]
+    assert names == ["default", "alpha", "trabalho"]
+    assert discovered[0][0] == "account_a"
+    assert discovered[1][0] == "account_b"
+    assert discovered[2][0] == "agy_trabalho"
+
+
+def test_accounts_connect_without_manual_id_or_limits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOKENPULSE_NO_LAUNCH_LOGIN", "1")
+    app = create_app(project_root=tmp_path)
+    cfg, _ = load_config(tmp_path)
+    headers = {"Authorization": f"Bearer {cfg.auth_token}"}
+
+    with TestClient(app) as client:
+        r_cl = client.post(
+            "/v1/accounts/connect",
+            headers=headers,
+            json={"provider_type": "claude_code", "launch_login": False},
+        )
+        assert r_cl.status_code == 200
+        assert r_cl.json()["ok"] is True
+        assert r_cl.json()["account_id"] == "account_claude"
+
+        r_ds_err = client.post(
+            "/v1/accounts/connect",
+            headers=headers,
+            json={"provider_type": "deepseek_api", "api_key": "", "launch_login": False},
+        )
+        assert r_ds_err.status_code == 400
+
+        r_ds_ok = client.post(
+            "/v1/accounts/connect",
+            headers=headers,
+            json={"provider_type": "deepseek_api", "api_key": "sk-test-12345", "launch_login": False},
+        )
+        assert r_ds_ok.status_code == 200
+        assert "DEEPSEEK_API_KEY=sk-test-12345" in (tmp_path / ".env").read_text(encoding="utf-8")

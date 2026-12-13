@@ -2,17 +2,17 @@
   <img src="assets/central_ia.png" alt="TokenPulse" width="110" />
 </p>
 
-<h1 align="center">TokenPulse v2.8</h1>
+<h1 align="center">TokenPulse v2.10</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/pytest-11%20passed-76C494" alt="pytest 11 passed" />
+  <img src="https://img.shields.io/badge/pytest-18%20passed-76C494" alt="pytest 18 passed" />
   <img src="https://img.shields.io/badge/Windows%2011-Fluent%20%2B%20Claude%20Matte-D97757" alt="Windows 11" />
   <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT%20%28100%25%20Gr%C3%A1tis%29-76C494" alt="MIT Free" />
 </p>
 
 <p align="center">
   <strong>Central Windows 11 + Claude Code de Monitoramento de Cotas, Roteamento Multi-IA e Economia de Tokens (FinOps)</strong><br />
-  100% gratuito, completo e sem an&uacute;ncios &bull; Integra <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenAI Codex (GPT)</strong>, <strong>OpenCode / DeepSeek</strong> e <strong>Ollama Local</strong> via MCP (<code>tokenpulse-mcp</code>).
+  100% gratuito, completo e sem an&uacute;ncios &bull; Integra <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenAI Codex (GPT)</strong>, <strong>OpenCode / DeepSeek</strong>, <strong>Ollama Local</strong> e <strong>NotebookLM (Gemini Notebook) MCP + CLI</strong> via MCP (<code>tokenpulse-mcp</code>).
 </p>
 
 ---
@@ -22,7 +22,7 @@
 ### Central de Cotas, Graficos & Recomendacao Inteligente
 ![TokenPulse Dashboard Overview](docs/screenshots/dashboard-overview.png)
 
-### Arsenal de Skills, Ferramentas & Repositorios (24 itens prontos em 6 categorias)
+### Arsenal de Skills, Ferramentas & Repositorios (26 itens prontos em 6 categorias — inclui NotebookLM MCP + CLI)
 ![TokenPulse Arsenal & Skills](docs/screenshots/dashboard-arsenal.png)
 
 ---
@@ -35,7 +35,8 @@
   - **Tier 1**: Ollama Local gratis (`qwen2.5:3b`) para SEO, textos em lote e resumo de logs
   - **Tier 2**: DeepSeek / OpenCode para codigo rotineiro e testes
   - **Tier 3/4**: Gemini Pro / Claude reservados para planejamento e revisao cirurgica
-- **Arsenal & Skills Integrado**: curadoria de 24 ferramentas/skills/repositorios (Economia, Engenharia 3D, Criacao de Conteudo/Video, Softwares/Web, Apps/APKs Android e Produtividade) com botao **Copiar Comando** em 1 clique.
+- **Integracao NotebookLM (Gemini Notebook) MCP + CLI (`v2.10`)**: RAG pesado com citacoes sem estourar janela de contexto, Deep Research (Web + Google Drive), consultas cruzadas e geracao de Audio/Video Overviews, Slides, Infograficos (`16:9`/`9:16`/`1:1`), Mind Maps, Quizzes, Flashcards e Sites HTML interativos em `pt-BR`.
+- **Arsenal & Skills Integrado**: curadoria de 26 ferramentas/skills/repositorios (Economia, Engenharia 3D, Criacao de Conteudo/Video, Softwares/Web, Apps/APKs Android e Produtividade) com botao **Copiar Comando** em 1 clique.
 - **Icone Dinamico na Bandeja do Windows 11**: muda de cor conforme a saude das cotas e abre o painel sem janelas pretas.
 - **Instalador e Desinstalador Nativos**: cria atalhos com icone, inicializacao silenciosa, tema `TokenPulse Calm` no Windows Terminal e registro em *Painel de Controle -> Programas e Recursos*.
 

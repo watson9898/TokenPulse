@@ -1,11 +1,18 @@
 {
-  "version": "2.5.0",
+  "version": "2.10.0",
   "categories": [
     {
       "id": "economy",
       "title": "Economia de Tokens & IAs Locais",
-      "desc": "Base obrigatoria para cortar gastos de cota Pro usando modelos locais gratis e compressao de contexto.",
+      "desc": "Base obrigatoria para cortar gastos de cota Pro usando modelos locais gratis, RAG externo e compressao de contexto.",
       "items": [
+        {
+          "name": "NotebookLM (Gemini Notebook) MCP + CLI",
+          "badge": "Novo v2.10",
+          "summary": "RAG pesado com citacoes sem gastar janela de contexto + Deep Research (Web/Drive) + Studio completo (Audio/Video Overviews, Slides, Infograficos 16:9/9:16/1:1, Mind Maps, Quizzes e Sites HTML).",
+          "install_cmd": "uv tool install notebooklm-mcp-cli && nlm login",
+          "url": "https://github.com/jacob-bd/notebooklm-mcp-cli"
+        },
         {
           "name": "Ollama (IA Local 100% Gratis)",
           "badge": "Essencial",

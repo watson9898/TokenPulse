@@ -334,6 +334,84 @@
       padding: 14px 16px;
     }
 
+    /* Connect Accounts Hub (Cotas Detalhadas) */
+    .quotas-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.10), rgba(217, 119, 87, 0.08) 60%, rgba(29, 26, 22, 0.8));
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+    .status-connect-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(217, 119, 87, 0.45);
+      background: rgba(217, 119, 87, 0.16);
+      color: #fdba74;
+      transition: all 0.15s;
+    }
+    .btn-mini:hover { background: rgba(217, 119, 87, 0.30); color: #fff; }
+    .connect-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1100px) { .connect-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) { .connect-grid { grid-template-columns: 1fr; } }
+    .connect-card {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .connect-card:hover { border-color: rgba(217, 119, 87, 0.45); transform: translateY(-1px); }
+    .connect-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .connect-card-title { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .connect-card-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .add-card-slot {
+      border: 1.5px dashed rgba(217, 119, 87, 0.42);
+      background: rgba(217, 119, 87, 0.05);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.16s;
+      min-height: 148px;
+    }
+    .add-card-slot:hover {
+      background: rgba(217, 119, 87, 0.12);
+      border-color: rgba(217, 119, 87, 0.75);
+      transform: translateY(-2px);
+    }
+
     /* Tables */
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); }
@@ -341,7 +419,7 @@
     tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
 
     /* Inputs & Terminal Output */
-    textarea, input[type="text"] {
+    textarea, input[type="text"], input[type="password"] {
       width: 100%;
       background: var(--bg-inset);
       border: 1px solid var(--border-strong);
@@ -353,7 +431,7 @@
       outline: none;
       transition: border-color 0.15s;
     }
-    textarea:focus, input[type="text"]:focus { border-color: var(--claude); }
+    textarea:focus, input[type="text"]:focus, input[type="password"]:focus { border-color: var(--claude); }
     pre.terminal {
       background: #05070c;
       border: 1px solid var(--border-strong);
@@ -416,7 +494,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.9 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.10 &bull; Win11 &amp; Claude Matte</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
@@ -448,7 +526,7 @@
         <button class="nav-btn" data-view="arsenal" onclick="switchView('arsenal', this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           Arsenal &amp; Skills
-          <span class="badge-pill">24</span>
+          <span class="badge-pill">26</span>
         </button>
         <button class="nav-btn" data-view="guide" onclick="switchView('guide', this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -641,34 +719,114 @@
 
       <!-- VIEW 2: COTAS & CONTAS -->
       <section id="view-quotas" class="view">
+        <div class="quotas-status-bar">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong style="font-size:15px;">Monitoramento de Contas em Tempo Real</strong>
+              <span id="quotasOnlineBadge" class="tag ok">&#9679; Online</span>
+            </div>
+            <div class="card-hint" style="margin-top:4px;">Fa&ccedil;a login na sua conta e o TokenPulse detecta o e-mail e monitora as cotas automaticamente &mdash; sem precisar configurar IDs ou limites manuais.</div>
+          </div>
+          <div class="status-connect-group">
+            <button class="btn primary" onclick="focusConnectHub()">+ Conectar Contas</button>
+            <button class="btn" onclick="refreshCliMonitor(true)">Sincronizar</button>
+          </div>
+        </div>
+
         <div id="cliAccountsGrid" class="grid3"></div>
 
-        <div class="card">
+        <div id="connectAccountsCard" class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Gerenciar Contas &amp; Provedores (sem editar YAML)</h3>
-              <div class="card-hint">Cadastre novas contas Antigravity/Gemini, DeepSeek ou perfis locais direto pela interface.</div>
+              <h3 class="card-title">&#128279; Conectar Conta / Fazer Login &amp; Monitorar</h3>
+              <div class="card-hint">Escolha a IA abaixo, fa&ccedil;a login na sua conta e o monitoramento come&ccedil;a automaticamente.</div>
+            </div>
+            <span id="loginPollingTag" class="tag warn" style="display:none;">Aguardando login...</span>
+          </div>
+
+          <div id="accStatusMsg" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;font-size:12.5px;line-height:1.45;"></div>
+
+          <div class="connect-grid">
+            <div class="connect-card">
+              <div>
+                <div class="connect-card-head">
+                  <span class="connect-card-title">Antigravity / Gemini</span>
+                  <span class="tag ok">Multi-contas</span>
+                </div>
+                <div class="connect-card-desc" style="margin-top:4px;">Abre o login oficial do Google e monitora automaticamente a janela de 5h e cota semanal.</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <input id="connectAgyName" type="text" placeholder="Apelido opcional (ex: Trabalho, Pessoal)" />
+                <button class="btn primary" style="width:100%;justify-content:center;" onclick="connectProviderAccount('gemini_api', document.getElementById('connectAgyName').value)">+ Fazer Login Google &amp; Monitorar</button>
+              </div>
+            </div>
+
+            <div class="connect-card">
+              <div>
+                <div class="connect-card-head">
+                  <span class="connect-card-title">Claude Code</span>
+                  <span class="tag claude">Anthropic</span>
+                </div>
+                <div class="connect-card-desc" style="margin-top:4px;">Autentique sua conta Anthropic para acompanhar sess&otilde;es, mensagens e janela de 5h.</div>
+              </div>
+              <button class="btn primary" style="width:100%;justify-content:center;" onclick="connectProviderAccount('claude_code')">Fazer Login Claude &amp; Monitorar</button>
+            </div>
+
+            <div class="connect-card">
+              <div>
+                <div class="connect-card-head">
+                  <span class="connect-card-title">OpenAI Codex</span>
+                  <span class="tag ok">Cota Oficial</span>
+                </div>
+                <div class="connect-card-desc" style="margin-top:4px;">Fa&ccedil;a login com sua conta ChatGPT / OpenAI para ler automaticamente os limites oficiais do Codex.</div>
+              </div>
+              <button class="btn primary" style="width:100%;justify-content:center;" onclick="connectProviderAccount('openai_codex')">Fazer Login Codex &amp; Monitorar</button>
+            </div>
+
+            <div class="connect-card">
+              <div>
+                <div class="connect-card-head">
+                  <span class="connect-card-title">OpenCode CLI</span>
+                  <span class="tag">CLI</span>
+                </div>
+                <div class="connect-card-desc" style="margin-top:4px;">Conecte seu provedor no OpenCode para monitorar sess&otilde;es, tokens e custo real.</div>
+              </div>
+              <button class="btn cyan" style="width:100%;justify-content:center;" onclick="connectProviderAccount('opencode_cli')">Conectar OpenCode &amp; Monitorar</button>
+            </div>
+
+            <div class="connect-card">
+              <div>
+                <div class="connect-card-head">
+                  <span class="connect-card-title">DeepSeek API</span>
+                  <span class="tag">Chave API</span>
+                </div>
+                <div class="connect-card-desc" style="margin-top:4px;">Cole sua chave API do DeepSeek (sem precisar informar limites manuais).</div>
+              </div>
+              <form onsubmit="event.preventDefault(); connectProviderAccount('deepseek_api', 'DeepSeek API', '', document.getElementById('connectDeepseekKey').value)" style="display:flex;flex-direction:column;gap:8px;">
+                <input id="connectDeepseekKey" type="password" autocomplete="off" placeholder="sk-..." />
+                <button type="submit" class="btn cyan" style="width:100%;justify-content:center;">Conectar Chave &amp; Monitorar</button>
+              </form>
+            </div>
+
+            <div class="connect-card">
+              <div>
+                <div class="connect-card-head">
+                  <span class="connect-card-title">Ollama Local</span>
+                  <span class="tag ok">100% Gr&aacute;tis</span>
+                </div>
+                <div class="connect-card-desc" style="margin-top:4px;">Roda direto no seu PC sem login e sem gastar cota na nuvem.</div>
+              </div>
+              <button class="btn ok" style="width:100%;justify-content:center;" onclick="connectProviderAccount('ollama', 'Ollama Local')">Ativar &amp; Monitorar Local</button>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1.6fr 1fr 1fr auto;gap:10px;align-items:center;margin-bottom:14px;">
-            <input id="accId" type="text" placeholder="ID (ex: account_c)" />
-            <input id="accLabel" type="text" placeholder="Nome / E-mail (ex: Conta C Trabalho)" />
-            <select id="accProv" style="background:var(--bg-inset);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px;font-size:13px;">
-              <option value="gemini_api">Antigravity / Gemini</option>
-              <option value="claude_code">Claude Code (Anthropic)</option>
-              <option value="openai_codex">OpenAI / Codex GPT</option>
-              <option value="deepseek_api">DeepSeek API</option>
-              <option value="opencode_cli">OpenCode CLI</option>
-              <option value="ollama">Ollama Local</option>
-            </select>
-            <input id="accLimit" type="text" value="5000000" placeholder="Limite semanal" />
-            <button class="btn primary" onclick="addAccountUI()">+ Adicionar</button>
+
+          <div style="margin-top:16px;">
+            <div style="font-size:12.5px;font-weight:600;color:var(--text-soft);margin-bottom:8px;">Contas Conectadas &amp; Monitoradas</div>
+            <table>
+              <thead><tr><th>Conta / E-mail</th><th>Provedor</th><th>Status</th><th>A&ccedil;&otilde;es</th></tr></thead>
+              <tbody id="managedAccountsBody"><tr><td colspan="4" style="color:var(--muted);">Carregando contas...</td></tr></tbody>
+            </table>
           </div>
-          <div id="accStatusMsg" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:8px;font-size:12.5px;"></div>
-          <table>
-            <thead><tr><th>ID</th><th>Conta / R&oacute;tulo</th><th>Provedor</th><th>Limite Semanal</th><th>A&ccedil;&atilde;o</th></tr></thead>
-            <tbody id="managedAccountsBody"><tr><td colspan="5" style="color:var(--muted);">Carregando contas...</td></tr></tbody>
-          </table>
         </div>
 
         <div class="card">
@@ -1375,20 +1533,46 @@
         document.getElementById("cliRecMain").textContent = m.recommended_antigravity_account || "Pronto";
         document.getElementById("cliRecReason").textContent = m.recommendation_reason || "";
 
-        const agyCards = (m.antigravity_accounts || []).map(a => {
+        const agyAccounts = m.antigravity_accounts || [];
+        const onlineAgyCount = agyAccounts.filter(a => a.quota_ok).length;
+        const onlineTotal = onlineAgyCount + (m.claude_code && (m.claude_code.installed || m.claude_code.total_sessions > 0) ? 1 : 0) + (m.codex && m.codex.quota_ok ? 1 : 0) + (m.opencode && m.opencode.installed ? 1 : 0);
+        const qBadge = document.getElementById("quotasOnlineBadge");
+        if (qBadge) {
+          qBadge.className = "tag " + (onlineTotal > 0 ? "ok" : "warn");
+          qBadge.innerHTML = onlineTotal > 0
+            ? `&#9679; Online &bull; ${onlineTotal} ${onlineTotal === 1 ? "conta monitorada" : "contas monitoradas"}`
+            : "&#9679; Aguardando contas";
+        }
+
+        const barColor = (pct) => pct >= 50 ? "var(--ok)" : (pct >= 20 ? "var(--warn)" : "var(--err)");
+
+        const agyCards = agyAccounts.map(a => {
           const g5 = a.gemini_5h || {};
           const gw = a.gemini_weekly || {};
           const cw = a.claude_weekly || {};
+          const p5 = Math.round(g5.remaining_pct || 0);
+          const pw = Math.round(gw.remaining_pct || 0);
+          const pc = Math.round(cw.remaining_pct || 0);
+          const prof = a.profile_name || "default";
           return `
             <div class="card" style="margin-bottom:0;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                <strong>${esc(a.label)}</strong>
-                <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Online" : "Offline"}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                <strong style="font-size:13.5px;">${esc(a.label)}</strong>
+                <div class="status-connect-group">
+                  <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Online" : "Offline"}</span>
+                  <button class="btn-mini" onclick="connectProviderAccount('gemini_api', '${esc(a.email || a.label)}', '${esc(prof)}')" title="Fazer login ou trocar conta neste perfil">${a.quota_ok ? "Conectar Contas" : "Fazer Login"}</button>
+                </div>
               </div>
-              <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
-                5h Gemini: <strong style="color:#fff;">${Math.round(g5.remaining_pct || 0)}%</strong> livre (${esc(g5.countdown || "—")})<br>
-                Semanal Gemini: <strong style="color:#fff;">${Math.round(gw.remaining_pct || 0)}%</strong> livre (${esc(gw.countdown || "—")})<br>
-                Semanal Claude: <strong style="color:#fff;">${Math.round(cw.remaining_pct || 0)}%</strong> livre<br>
+              <div class="bar-block" style="margin:6px 0;">
+                <div class="bar-head"><span>5h Gemini (${esc(g5.countdown || "—")})</span><strong class="mono" style="color:#fff;">${p5}%</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${p5}%;background:${barColor(p5)};"></div></div>
+              </div>
+              <div class="bar-block" style="margin:6px 0;">
+                <div class="bar-head"><span>Semanal Gemini (${esc(gw.countdown || "—")})</span><strong class="mono" style="color:#fff;">${pw}%</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pw}%;background:${barColor(pw)};"></div></div>
+              </div>
+              <div class="mono" style="font-size:12px;color:var(--text-soft);margin-top:8px;line-height:1.55;">
+                Semanal Claude: <strong style="color:#fff;">${pc}%</strong> livre<br>
                 Conversas: ${a.day_conversations || 0} hoje &bull; ${a.week_conversations || 0} sem &bull; ${a.total_conversations || 0} total
               </div>
             </div>
@@ -1396,17 +1580,25 @@
         }).join("");
 
         const cl = m.claude_code || {};
+        const clPct = Math.round(cl.window_5h_est_remaining_pct ?? 100);
+        const clOnline = Boolean(cl.installed || cl.total_sessions > 0);
         const clCard = `
           <div class="card" style="margin-bottom:0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <strong>Claude Code (${esc((cl.subscription_type || "free").toUpperCase())})</strong>
-              <span class="tag ${cl.paid ? "claude" : ""}">${esc(cl.last_model || "claude")}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <strong style="font-size:13.5px;">Claude Code (${esc((cl.subscription_type || "free").toUpperCase())})</strong>
+              <div class="status-connect-group">
+                <span class="tag ${clOnline ? "ok" : "warn"}">${clOnline ? "Online" : "Offline"}</span>
+                <button class="btn-mini" onclick="connectProviderAccount('claude_code')">${clOnline ? "Conectar Contas" : "Fazer Login"}</button>
+              </div>
             </div>
-            <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
-              Janela 5h (est.): <strong style="color:#fff;">${Math.round(cl.window_5h_est_remaining_pct ?? 100)}%</strong> livre (${cl.window_5h_messages || 0} msgs)<br>
+            <div class="bar-block" style="margin:6px 0;">
+              <div class="bar-head"><span>Janela 5h (est. &bull; ${cl.window_5h_messages || 0} msgs)</span><strong class="mono" style="color:#fff;">${clPct}%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${clPct}%;background:${barColor(clPct)};"></div></div>
+            </div>
+            <div class="mono" style="font-size:12px;color:var(--text-soft);margin-top:8px;line-height:1.55;">
+              Modelo: <strong style="color:#fff;">${esc(cl.last_model || "claude")}</strong><br>
               Hoje: <strong style="color:#fff;">${cl.day_messages || 0}</strong> msgs (${(cl.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Semana: <strong style="color:#fff;">${cl.week_messages || 0}</strong> msgs (${(cl.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Sess&otilde;es totais: ${cl.total_sessions || 0}
+              Semana: <strong style="color:#fff;">${cl.week_messages || 0}</strong> msgs &bull; ${cl.total_sessions || 0} sess&otilde;es
             </div>
           </div>
         `;
@@ -1414,18 +1606,26 @@
         const cx = m.codex || {};
         const cxp = cx.primary || {};
         const cxs = cx.secondary || {};
+        const cxPct = Math.round(cxp.remaining_pct ?? 100);
         const cxCard = `
           <div class="card" style="margin-bottom:0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <strong>OpenAI Codex (${esc((cx.plan_type || "free").toUpperCase())})</strong>
-              <span class="tag ${cx.quota_ok ? "ok" : "warn"}">${cx.quota_ok ? "Oficial" : "Sem cota"}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <strong style="font-size:13.5px;">OpenAI Codex (${esc((cx.plan_type || "free").toUpperCase())})</strong>
+              <div class="status-connect-group">
+                <span class="tag ${cx.quota_ok ? "ok" : "warn"}">${cx.quota_ok ? "Online" : "Offline"}</span>
+                <button class="btn-mini" onclick="connectProviderAccount('openai_codex')">${cx.quota_ok ? "Conectar Contas" : "Fazer Login"}</button>
+              </div>
             </div>
-            <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
-              ${cx.quota_ok ? `${esc(cxp.window_label || "Janela")}: <strong style="color:#fff;">${Math.round(cxp.remaining_pct ?? 100)}%</strong> livre (${esc(cxp.countdown || "—")})<br>` : "Cota: execute o Codex CLI para ler.<br>"}
+            ${cx.quota_ok ? `
+              <div class="bar-block" style="margin:6px 0;">
+                <div class="bar-head"><span>${esc(cxp.window_label || "Janela")} (${esc(cxp.countdown || "—")})</span><strong class="mono" style="color:#fff;">${cxPct}%</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${cxPct}%;background:${barColor(cxPct)};"></div></div>
+              </div>
+            ` : `<div style="font-size:12px;color:var(--muted);margin:8px 0;">Fa&ccedil;a login no Codex para monitorar sua cota oficial.</div>`}
+            <div class="mono" style="font-size:12px;color:var(--text-soft);margin-top:8px;line-height:1.55;">
               ${cxs.window_minutes ? `${esc(cxs.window_label || "Secundaria")}: <strong style="color:#fff;">${Math.round(cxs.remaining_pct ?? 100)}%</strong> livre (${esc(cxs.countdown || "—")})<br>` : ""}
               Hoje: <strong style="color:#fff;">${cx.day_sessions || 0}</strong> sess&otilde;es (${(cx.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Semana: <strong style="color:#fff;">${cx.week_sessions || 0}</strong> sess&otilde;es (${(cx.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Sess&otilde;es totais: ${cx.total_sessions || 0}
+              Semana: <strong style="color:#fff;">${cx.week_sessions || 0}</strong> sess&otilde;es &bull; ${cx.total_sessions || 0} total
             </div>
           </div>
         `;
@@ -1433,19 +1633,32 @@
         const oc = m.opencode || {};
         const ocCard = `
           <div class="card" style="margin-bottom:0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <strong>OpenCode CLI</strong>
-              <span class="tag claude">${esc(oc.last_model || "DeepSeek")}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <strong style="font-size:13.5px;">OpenCode CLI</strong>
+              <div class="status-connect-group">
+                <span class="tag ${oc.installed ? "ok" : "warn"}">${oc.installed ? "Online" : "Offline"}</span>
+                <button class="btn-mini" onclick="connectProviderAccount('opencode_cli')">${oc.installed ? "Conectar Contas" : "Fazer Login"}</button>
+              </div>
             </div>
-            <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
+            <div class="mono" style="font-size:12px;color:var(--text-soft);line-height:1.65;">
+              Modelo: <strong style="color:#fff;">${esc(oc.last_model || "DeepSeek")}</strong><br>
               Hoje: <strong style="color:#fff;">${oc.day_messages || 0}</strong> msgs (${(oc.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
               Semana: <strong style="color:#fff;">${oc.week_messages || 0}</strong> msgs (${(oc.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Sess&otilde;es totais: ${oc.total_sessions || 0}<br>
-              Custo estimado: $${(oc.cost_usd || 0).toFixed(4)}
+              Sess&otilde;es: ${oc.total_sessions || 0} &bull; Custo: $${(oc.cost_usd || 0).toFixed(4)}
             </div>
           </div>
         `;
-        document.getElementById("cliAccountsGrid").innerHTML = agyCards + clCard + cxCard + ocCard;
+
+        const addSlotCard = `
+          <div class="add-card-slot" onclick="focusConnectHub()">
+            <div style="font-size:24px;line-height:1;color:#fdba74;">+</div>
+            <strong style="font-size:13.5px;color:#fff;">Adicionar / Conectar Conta</strong>
+            <div style="font-size:12px;color:var(--muted);max-width:220px;">Fa&ccedil;a login em outra conta Google, Claude, Codex ou DeepSeek e monitore em tempo real.</div>
+          </div>
+        `;
+
+        document.getElementById("cliAccountsGrid").innerHTML = agyCards + clCard + cxCard + ocCard + addSlotCard;
+        loadManagedAccounts();
 
         const wins = m.active_windows || [];
         document.getElementById("activeWinsCount").textContent = wins.length + (wins.length === 1 ? " ativo" : " ativos");
@@ -1768,54 +1981,131 @@
       setTimeout(() => { el.style.display = "none"; }, 4500);
     }
 
+    let _loginPollTimer = null;
+
+    function focusConnectHub() {
+      const el = document.getElementById("connectAccountsCard");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.style.borderColor = "rgba(217, 119, 87, 0.75)";
+        setTimeout(() => { el.style.borderColor = ""; }, 1800);
+      }
+      const inp = document.getElementById("connectAgyName");
+      if (inp) inp.focus();
+    }
+
+    function startLoginAutoPolling() {
+      const tag = document.getElementById("loginPollingTag");
+      if (tag) tag.style.display = "inline-flex";
+      if (_loginPollTimer) clearInterval(_loginPollTimer);
+      let ticks = 0;
+      _loginPollTimer = setInterval(async () => {
+        ticks += 1;
+        await refreshCliMonitor(true);
+        await refreshAll();
+        if (ticks >= 25) {
+          clearInterval(_loginPollTimer);
+          _loginPollTimer = null;
+          if (tag) tag.style.display = "none";
+        }
+      }, 4500);
+    }
+
+    function _resolveAccountLiveStatus(a) {
+      const snap = lastCliSnapshot || {};
+      const prov = a.provider_type || "";
+      if (prov === "gemini_api") {
+        const list = snap.antigravity_accounts || [];
+        const match = list.find(x =>
+          x.account_id === a.account_id ||
+          (x.email && (a.label || "").toLowerCase().includes(x.email.toLowerCase())) ||
+          (x.profile_name && (a.cli_profile_dir || "").toLowerCase().includes(x.profile_name.toLowerCase()))
+        );
+        if (match && match.quota_ok) return { ok: true, text: "Online — Monitorando", profile: match.profile_name || "default" };
+        if (match && match.logged_in) return { ok: true, text: "Autenticado", profile: match.profile_name || "default" };
+        return { ok: false, text: "Aguardando Login", profile: a.account_id === "account_a" ? "default" : (a.account_id || "").replace(/^agy_/, "") };
+      }
+      if (prov === "claude_code") {
+        const cl = snap.claude_code || {};
+        return { ok: Boolean(cl.installed || cl.total_sessions > 0), text: (cl.installed || cl.total_sessions > 0) ? "Online — Monitorando" : "Aguardando Login", profile: "" };
+      }
+      if (prov === "openai_codex") {
+        const cx = snap.codex || {};
+        return { ok: Boolean(cx.quota_ok), text: cx.quota_ok ? "Online — Cota Oficial" : "Aguardando Login", profile: "" };
+      }
+      if (prov === "opencode_cli") {
+        const oc = snap.opencode || {};
+        return { ok: Boolean(oc.installed), text: oc.installed ? "Online — Monitorando" : "Aguardando Login", profile: "" };
+      }
+      if (prov === "ollama") {
+        return { ok: true, text: "Local — Pronto", profile: "" };
+      }
+      return { ok: true, text: "Conectado", profile: "" };
+    }
+
     async function loadManagedAccounts() {
       try {
         const resp = await fetch("/v1/accounts/manage", { headers });
         const accs = await resp.json();
         const body = document.getElementById("managedAccountsBody");
         if (!accs || !accs.length) {
-          body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Nenhuma conta cadastrada.</td></tr>';
+          body.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Nenhuma conta conectada ainda. Use os bot&otilde;es acima para fazer login e come&ccedil;ar a monitorar.</td></tr>';
           return;
         }
-        body.innerHTML = accs.map(a => `
+        body.innerHTML = accs.map(a => {
+          const st = _resolveAccountLiveStatus(a);
+          return `
           <tr>
-            <td class="mono">${esc(a.account_id)}</td>
             <td><strong>${esc(a.label)}</strong></td>
             <td><span class="tag">${esc(PROV_LABELS[a.provider_type] || a.provider_type)}</span></td>
-            <td class="mono">${Number(a.weekly_token_limit || 0).toLocaleString("pt-BR")} tok</td>
-            <td><button class="btn err" style="padding:4px 10px;font-size:12px;" onclick="deleteAccountUI('${esc(a.account_id)}')">Remover</button></td>
+            <td><span class="tag ${st.ok ? "ok" : "warn"}">${esc(st.text)}</span></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn cyan" style="padding:4px 10px;font-size:12px;" onclick="connectProviderAccount('${esc(a.provider_type)}', '${esc(a.label)}', '${esc(st.profile || "")}')">${st.ok ? "Reconectar" : "Fazer Login"}</button>
+              <button class="btn err" style="padding:4px 10px;font-size:12px;" onclick="deleteAccountUI('${esc(a.account_id)}')">Remover</button>
+            </td>
           </tr>
-        `).join("");
+        `;
+        }).join("");
       } catch (e) {}
     }
 
-    async function addAccountUI() {
-      const id = document.getElementById("accId").value.trim();
-      const label = document.getElementById("accLabel").value.trim();
-      const prov = document.getElementById("accProv").value;
-      const wlim = parseInt(document.getElementById("accLimit").value.trim() || "5000000", 10);
-      if (!id || !label) {
-        showAccStatus("Preencha o ID e o Nome/E-mail da conta.", true);
-        return;
-      }
+    async function connectProviderAccount(providerType, accountName = "", profileName = "", apiKey = "") {
       try {
-        const resp = await fetch("/v1/accounts/manage", {
+        if (providerType === "deepseek_api" && !String(apiKey || "").trim()) {
+          showAccStatus("Cole sua chave API do DeepSeek (sk-...) para conectar e monitorar.", true);
+          return;
+        }
+        showAccStatus("Preparando conexao e abrindo login oficial...");
+        const resp = await fetch("/v1/accounts/connect", {
           method: "POST",
           headers,
-          body: JSON.stringify({ account_id: id, label, provider_type: prov, daily_token_limit: Math.round(wlim / 5), weekly_token_limit: wlim }),
+          body: JSON.stringify({
+            provider_type: providerType,
+            account_name: String(accountName || "").trim(),
+            profile_name: String(profileName || "").trim(),
+            api_key: String(apiKey || "").trim(),
+            launch_login: true,
+          }),
         });
         const data = await resp.json();
         if (!resp.ok) {
-          showAccStatus("Erro ao salvar conta: " + (data.detail || resp.statusText), true);
+          showAccStatus("Erro ao conectar conta: " + (data.detail || resp.statusText), true);
           return;
         }
-        document.getElementById("accId").value = "";
-        document.getElementById("accLabel").value = "";
-        showAccStatus("Conta '" + label + "' salva com sucesso!");
+        const agyInp = document.getElementById("connectAgyName");
+        if (agyInp && providerType === "gemini_api") agyInp.value = "";
+        const dsInp = document.getElementById("connectDeepseekKey");
+        if (dsInp && providerType === "deepseek_api") dsInp.value = "";
+
+        showAccStatus(data.message || "Conta conectada! Iniciando monitoramento...");
         loadManagedAccounts();
+        refreshCliMonitor(true);
         refreshAll();
+        if (data.launched_login) {
+          startLoginAutoPolling();
+        }
       } catch (e) {
-        showAccStatus("Falha de conexao ao salvar conta: " + String(e), true);
+        showAccStatus("Falha de conexao ao iniciar login: " + String(e), true);
       }
     }
 
@@ -1826,8 +2116,9 @@
           showAccStatus("Erro ao remover conta.", true);
           return;
         }
-        showAccStatus("Conta '" + id + "' removida.");
+        showAccStatus("Conta removida do monitoramento.");
         loadManagedAccounts();
+        refreshCliMonitor(true);
         refreshAll();
       } catch (e) {
         showAccStatus("Falha ao remover conta.", true);
@@ -1835,14 +2126,15 @@
     }
 
     const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
-    sse.onmessage = () => { refreshAll(); loadSavingsHistory(); };
-    refreshCliMonitor().then(() => refreshAll());
+    sse.onmessage = () => { refreshAll(); refreshCliMonitor(); loadSavingsHistory(); };
+    refreshAll();
+    refreshCliMonitor();
     loadHardware();
     loadArsenal();
     loadManagedAccounts();
     loadSavingsHistory("day");
     setInterval(refreshAll, 15000);
-    setInterval(refreshCliMonitor, 6000);
+    setInterval(refreshCliMonitor, 12000);
   </script>
 </body>
 </html>
