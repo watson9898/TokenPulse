@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#151311" />
   <title>TokenPulse — Central Inteligente de Cotas &amp; IAs</title>
   <link rel="icon" href="/favicon.ico" />
   <style>
     :root {
+      color-scheme: dark;
       --bg-base: #151311;
       --bg-mica: rgba(29, 26, 22, 0.86);
       --bg-card: rgba(36, 32, 27, 0.80);
@@ -48,12 +50,13 @@
     /* Windows 11 Shell Layout */
     .shell {
       display: grid;
-      grid-template-columns: 248px 1fr;
+      grid-template-columns: 248px minmax(0, 1fr);
       min-height: 100vh;
     }
     @media (max-width: 920px) {
-      .shell { grid-template-columns: 1fr; }
-      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); min-width: 0; }
+      .main { padding: 16px 14px 28px; }
     }
 
     /* Sidebar Fluent NavigationView */
@@ -119,7 +122,12 @@
       font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: background 0.16s, border-color 0.16s, color 0.16s;
+      transition: background-color 0.16s ease-out, border-color 0.16s ease-out, color 0.16s ease-out;
+      touch-action: manipulation;
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [role="button"]:focus-visible {
+      outline: 2px solid var(--claude);
+      outline-offset: 2px;
     }
     .nav-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
     .nav-btn.active {
@@ -178,6 +186,7 @@
       padding: 22px 26px 36px;
       max-width: 1380px;
       width: 100%;
+      min-width: 0;
       margin: 0 auto;
     }
 
@@ -192,11 +201,13 @@
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
     }
-    .page-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
     .page-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 
     .mode-switcher {
       display: inline-flex;
+      flex-wrap: wrap;
+      max-width: 100%;
       padding: 4px;
       border-radius: 11px;
       background: var(--bg-inset);
@@ -213,7 +224,8 @@
       font-weight: 600;
       font-family: var(--font-mono);
       cursor: pointer;
-      transition: all 0.16s;
+      touch-action: manipulation;
+      transition: background-color 0.16s ease-out, color 0.16s ease-out, box-shadow 0.16s ease-out;
     }
     .mode-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
     .mode-btn.active {
@@ -234,8 +246,10 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, transform 0.15s ease-out;
     }
+    .btn:not(:disabled):active { transform: scale(0.96); }
     .btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); }
     .btn.primary {
       background: linear-gradient(135deg, var(--claude), #b85636);
@@ -257,6 +271,7 @@
       border-radius: var(--radius);
       padding: 18px 20px;
       margin-bottom: 16px;
+      min-width: 0;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .card-header {
@@ -274,8 +289,8 @@
     .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
     .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
     .grid-chart { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 1100px) { .grid4 { grid-template-columns: repeat(2, 1fr); } .grid3, .grid-chart { grid-template-columns: 1fr; } }
-    @media (max-width: 680px) { .grid4, .grid2 { grid-template-columns: 1fr; } }
+    @media (max-width: 1100px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid3, .grid-chart { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 680px) { .grid4, .grid2 { grid-template-columns: minmax(0, 1fr); } }
 
     /* KPI Tiles */
     .kpi {
@@ -317,17 +332,6 @@
     body[data-density="compact"] .main { padding: 16px 20px; }
 
     /* Windows 11 Native Fluent Polish */
-    .nav-btn { position: relative; }
-    .nav-btn.active::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 22%;
-      bottom: 22%;
-      width: 3px;
-      border-radius: 99px;
-      background: var(--claude);
-    }
     .ai-dock {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -341,13 +345,15 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      padding: 5px 6px;
+      padding: 7px 6px;
+      min-height: 32px;
       border-radius: 8px;
       border: 1px solid transparent;
       background: rgba(255, 255, 255, 0.02);
       color: var(--text-soft);
       font-size: 10.5px;
       font-weight: 600;
+      touch-action: manipulation;
       cursor: pointer;
       transition: background 0.14s, border-color 0.14s, transform 0.14s;
       overflow: hidden;
@@ -445,6 +451,24 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
+      min-width: 0;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(8px);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overscroll-behavior: contain;
     }
 
     /* Connect Accounts Hub (Cotas Detalhadas) */
@@ -478,7 +502,7 @@
       border: 1px solid rgba(217, 119, 87, 0.45);
       background: rgba(217, 119, 87, 0.16);
       color: #fdba74;
-      transition: all 0.15s;
+      transition: background-color 0.15s ease-out, color 0.15s ease-out;
     }
     .btn-mini:hover { background: rgba(217, 119, 87, 0.30); color: #fff; }
     .connect-grid {
@@ -487,8 +511,8 @@
       gap: 12px;
       margin-bottom: 14px;
     }
-    @media (max-width: 1100px) { .connect-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 680px) { .connect-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1100px) { .connect-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .connect-grid { grid-template-columns: minmax(0, 1fr); } }
     .connect-card {
       background: var(--bg-inset);
       border: 1px solid var(--border);
@@ -498,13 +522,15 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
-      transition: border-color 0.16s, transform 0.16s;
+      transition: border-color 0.16s ease-out, transform 0.16s ease-out;
     }
     .connect-card:hover { border-color: rgba(217, 119, 87, 0.45); transform: translateY(-1px); }
     .connect-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .connect-card-title { font-weight: 700; font-size: 13.5px; color: #fff; }
     .connect-card-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
     .add-card-slot {
+      width: 100%;
+      font-family: inherit;
       border: 1.5px dashed rgba(217, 119, 87, 0.42);
       background: rgba(217, 119, 87, 0.05);
       border-radius: var(--radius);
@@ -516,7 +542,7 @@
       text-align: center;
       gap: 8px;
       cursor: pointer;
-      transition: all 0.16s;
+      transition: background-color 0.16s ease-out, border-color 0.16s ease-out, transform 0.16s ease-out;
       min-height: 148px;
     }
     .add-card-slot:hover {
@@ -541,8 +567,7 @@
       padding: 11px 13px;
       font-size: 13.5px;
       font-family: var(--font-ui);
-      outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s ease-out;
     }
     textarea:focus, input[type="text"]:focus, input[type="password"]:focus { border-color: var(--claude); }
     pre.terminal {
@@ -597,6 +622,15 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .view, .kpi, .clickable, .click-cue, .logo-quick, .ai-chip, .btn, .mode-btn, .nav-btn, .bar-fill, .connect-card, .add-card-slot, .legend-chip {
+        animation: none !important;
+        transition: none !important;
+      }
+      .kpi:hover, .clickable:hover, .logo-quick:hover, .ai-chip:hover, .connect-card:hover, .add-card-slot:hover, .btn:active {
+        transform: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -604,30 +638,30 @@
     <!-- Fluent Sidebar -->
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
+        <div class="brand-icon"><img src="/assets/central_ia.png" alt="TokenPulse" width="26" height="26" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
           <div class="brand-sub">v2.12 &bull; Windows 11 Native</div>
         </div>
       </div>
       <div class="ai-dock" title="IAs integradas — clique para gerenciar">
-        <button class="ai-chip" onclick="navigateTo('quotas')" title="Antigravity (Gemini Pro)">
-          <img src="/assets/logo_antigravity.png" alt="" /><span>Antigravity</span><span id="dotAgy" class="ai-dot on"></span>
+        <button type="button" class="ai-chip" onclick="navigateTo('quotas')" title="Antigravity (Gemini Pro)">
+          <img src="/assets/logo_antigravity.png" alt="" width="16" height="16" /><span>Antigravity</span><span id="dotAgy" class="ai-dot on"></span>
         </button>
-        <button class="ai-chip" onclick="navigateTo('quotas')" title="Claude Code (Anthropic)">
-          <img src="/assets/logo_claude.png" alt="" /><span>Claude</span><span id="dotClaude" class="ai-dot"></span>
+        <button type="button" class="ai-chip" onclick="navigateTo('quotas')" title="Claude Code (Anthropic)">
+          <img src="/assets/logo_claude.png" alt="" width="16" height="16" /><span>Claude</span><span id="dotClaude" class="ai-dot"></span>
         </button>
-        <button class="ai-chip" onclick="navigateTo('quotas')" title="OpenAI Codex (GPT)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg><span>Codex</span><span id="dotCodex" class="ai-dot"></span>
+        <button type="button" class="ai-chip" onclick="navigateTo('quotas')" title="OpenAI Codex (GPT)">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg><span>Codex</span><span id="dotCodex" class="ai-dot"></span>
         </button>
-        <button class="ai-chip" onclick="navigateTo('quotas')" title="OpenCode / DeepSeek">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span>OpenCode</span><span id="dotOpenCode" class="ai-dot"></span>
+        <button type="button" class="ai-chip" onclick="navigateTo('quotas')" title="OpenCode / DeepSeek">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span>OpenCode</span><span id="dotOpenCode" class="ai-dot"></span>
         </button>
-        <button class="ai-chip" onclick="navigateTo('guide')" title="Ollama Local (Grátis)">
-          <img src="/assets/logo_ollama.png" alt="" style="background:#faf6f0;padding:1px;" /><span>Ollama</span><span id="dotOllama" class="ai-dot"></span>
+        <button type="button" class="ai-chip" onclick="navigateTo('guide')" title="Ollama Local (Grátis)">
+          <img src="/assets/logo_ollama.png" alt="" width="16" height="16" style="background:#faf6f0;padding:1px;" /><span>Ollama</span><span id="dotOllama" class="ai-dot"></span>
         </button>
-        <button class="ai-chip" onclick="navigateTo('arsenal')" title="NotebookLM (Gemini Notebook MCP)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>NotebookLM</span><span id="dotNlm" class="ai-dot"></span>
+        <button type="button" class="ai-chip" onclick="navigateTo('arsenal')" title="NotebookLM (Gemini Notebook MCP)">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>NotebookLM</span><span id="dotNlm" class="ai-dot"></span>
         </button>
       </div>
 
@@ -857,14 +891,16 @@
             </div>
             <span id="activeWinsCount" class="tag mono">0 ativos</span>
           </div>
-          <table>
-            <thead>
-              <tr><th>PID</th><th>Ferramenta</th><th>Conta / Perfil</th><th>Status</th></tr>
-            </thead>
-            <tbody id="cliWindowsBody">
-              <tr><td colspan="4" style="color:var(--muted);">Escaneando processos...</td></tr>
-            </tbody>
-          </table>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>PID</th><th>Ferramenta</th><th>Conta / Perfil</th><th>Status</th></tr>
+              </thead>
+              <tbody id="cliWindowsBody">
+                <tr><td colspan="4" style="color:var(--muted);">Escaneando processos…</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -907,7 +943,7 @@
                 <div class="connect-card-desc" style="margin-top:4px;">Abre o login oficial do Google e monitora automaticamente a janela de 5h e cota semanal.</div>
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <input id="connectAgyName" type="text" placeholder="Apelido opcional (ex: Trabalho, Pessoal)" />
+                <input id="connectAgyName" type="text" aria-label="Apelido opcional da conta Antigravity" autocomplete="off" placeholder="Apelido opcional (ex: Trabalho, Pessoal)" />
                 <button class="btn primary" style="width:100%;justify-content:center;" onclick="connectProviderAccount('gemini_api', document.getElementById('connectAgyName').value)">+ Fazer Login Google &amp; Monitorar</button>
               </div>
             </div>
@@ -954,7 +990,7 @@
                 <div class="connect-card-desc" style="margin-top:4px;">Cole sua chave API do DeepSeek (sem precisar informar limites manuais).</div>
               </div>
               <form onsubmit="event.preventDefault(); connectProviderAccount('deepseek_api', 'DeepSeek API', '', document.getElementById('connectDeepseekKey').value)" style="display:flex;flex-direction:column;gap:8px;">
-                <input id="connectDeepseekKey" type="password" autocomplete="off" placeholder="sk-..." />
+                <input id="connectDeepseekKey" type="password" aria-label="Chave API DeepSeek" autocomplete="off" spellcheck="false" placeholder="sk-…" />
                 <button type="submit" class="btn cyan" style="width:100%;justify-content:center;">Conectar Chave &amp; Monitorar</button>
               </form>
             </div>
@@ -973,10 +1009,12 @@
 
           <div style="margin-top:16px;">
             <div style="font-size:12.5px;font-weight:600;color:var(--text-soft);margin-bottom:8px;">Contas Conectadas &amp; Monitoradas</div>
-            <table>
-              <thead><tr><th>Conta / E-mail</th><th>Provedor</th><th>Status</th><th>A&ccedil;&otilde;es</th></tr></thead>
-              <tbody id="managedAccountsBody"><tr><td colspan="4" style="color:var(--muted);">Carregando contas...</td></tr></tbody>
-            </table>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Conta / E-mail</th><th>Provedor</th><th>Status</th><th>A&ccedil;&otilde;es</th></tr></thead>
+                <tbody id="managedAccountsBody"><tr><td colspan="4" style="color:var(--muted);">Carregando contas…</td></tr></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -987,14 +1025,16 @@
               <div class="card-hint">Hist&oacute;rico das &uacute;ltimas 25 an&aacute;lises feitas pelo TokenPulse (Tier escolhido, modelo e motivo).</div>
             </div>
           </div>
-          <table>
-            <thead>
-              <tr><th>Hora</th><th>Tier</th><th>Modelo</th><th>Status</th><th>Motivo</th></tr>
-            </thead>
-            <tbody id="decisionsBody">
-              <tr><td colspan="5" style="color:var(--muted);">Nenhuma decis&atilde;o registrada ainda. Use o Simulador para testar!</td></tr>
-            </tbody>
-          </table>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Hora</th><th>Tier</th><th>Modelo</th><th>Status</th><th>Motivo</th></tr>
+              </thead>
+              <tbody id="decisionsBody">
+                <tr><td colspan="5" style="color:var(--muted);">Nenhuma decis&atilde;o registrada ainda. Use o Simulador para testar!</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -1022,7 +1062,7 @@
             <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Escreva testes unitarios em Python pytest para validar CPF e CEP')">Ex: C&oacute;digo / Testes (DeepSeek)</button>
             <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Projete a arquitetura completa de um sistema distribuido multi-tenant com failover e auditoria')">Ex: Arquitetura (Pro)</button>
           </div>
-          <textarea id="testPrompt" rows="3" placeholder="Digite ou escolha um exemplo acima para testar o roteamento real..."></textarea>
+          <textarea id="testPrompt" rows="3" aria-label="Prompt para testar roteamento" placeholder="Digite ou escolha um exemplo acima para testar o roteamento real…"></textarea>
           <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
             <button class="btn primary" onclick="runTest(true)">Analisar Destino (0 tokens)</button>
             <button class="btn ok" onclick="runTest(false)">Executar na IA Escolhida</button>
@@ -1041,8 +1081,8 @@
               </div>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <input id="dietFolder" type="text" placeholder="Ex: C:\Users\notebook i5\Desktop\Projeto 3D" style="flex:1;min-width:220px;" />
-              <button class="btn ok" onclick="runDiet()">Aplicar Dieta</button>
+              <input id="dietFolder" type="text" aria-label="Caminho da pasta do projeto para Dieta de Tokens" autocomplete="off" placeholder="Ex: C:\Users\notebook i5\Desktop\Projeto 3D" style="flex:1 1 180px;min-width:0;" />
+              <button type="button" class="btn ok" onclick="runDiet()">Aplicar Dieta</button>
             </div>
           </div>
 
@@ -1053,10 +1093,12 @@
                 <div class="card-hint">Retome pipelines longos (3D, V&iacute;deo, APK) do ponto exato onde pararam.</div>
               </div>
             </div>
-            <table>
-              <thead><tr><th>ID</th><th>Pipeline</th><th>Status</th><th>Etapas</th><th>A&ccedil;&atilde;o</th></tr></thead>
-              <tbody id="pipelinesBody"><tr><td colspan="5" style="color:var(--muted);">Nenhum pipeline registrado ainda.</td></tr></tbody>
-            </table>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>ID</th><th>Pipeline</th><th>Status</th><th>Etapas</th><th>A&ccedil;&atilde;o</th></tr></thead>
+                <tbody id="pipelinesBody"><tr><td colspan="5" style="color:var(--muted);">Nenhum pipeline registrado ainda.</td></tr></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -1124,7 +1166,7 @@
             <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
               <div>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                  <img src="/assets/logo_antigravity.png" style="width:28px;height:28px;border-radius:7px;" />
+                  <img src="/assets/logo_antigravity.png" alt="Logo Antigravity" width="28" height="28" style="width:28px;height:28px;border-radius:7px;" />
                   <div>
                     <strong style="font-size:14.5px;color:var(--cyan);">1. Antigravity (CLI + IDE)</strong>
                     <div style="font-size:11.5px;color:var(--muted);">Agente oficial Google Gemini (Pro &amp; Flash) no terminal e na IDE</div>
@@ -1147,7 +1189,7 @@
             <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
               <div>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                  <img src="/assets/logo_claude.png" style="width:28px;height:28px;border-radius:7px;" />
+                  <img src="/assets/logo_claude.png" alt="Logo Claude Code" width="28" height="28" style="width:28px;height:28px;border-radius:7px;" />
                   <div>
                     <strong style="font-size:14.5px;color:var(--claude);">2. Claude Code (CLI)</strong>
                     <div style="font-size:11.5px;color:var(--muted);">Agente oficial Anthropic no terminal (Sonnet, Haiku &amp; Opus)</div>
@@ -1173,7 +1215,7 @@
             <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
               <div>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                  <img src="/assets/logo_ollama.png" style="width:28px;height:28px;border-radius:7px;background:#faf6f0;padding:2px;" />
+                  <img src="/assets/logo_ollama.png" alt="Logo Ollama" width="28" height="28" style="width:28px;height:28px;border-radius:7px;background:#faf6f0;padding:2px;" />
                   <div>
                     <strong style="font-size:14.5px;color:var(--ok);">3. Ollama Local (100% Gr&aacute;tis &amp; Offline)</strong>
                     <div style="font-size:11.5px;color:var(--muted);">Roda direto na sua placa de v&iacute;deo ou RAM &mdash; zero limite de cota</div>
@@ -1256,7 +1298,7 @@
             </div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-            <input id="arsenalSearch" type="text" placeholder="Filtrar ferramenta, skill ou comando (ex: NotebookLM, Ollama, 3D)..." oninput="renderArsenal(activeArsenalCat)" style="flex:1;min-width:240px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);font-size:13px;" />
+            <input id="arsenalSearch" type="search" aria-label="Filtrar ferramentas, skills ou comandos do Arsenal" autocomplete="off" placeholder="Filtrar ferramenta, skill ou comando (ex: NotebookLM, Ollama, 3D)…" oninput="renderArsenal(activeArsenalCat)" style="flex:1 1 200px;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);font-size:13px;" />
             <button class="btn" style="padding:7px 12px;font-size:12px;" onclick="document.getElementById('arsenalSearch').value='';renderArsenal('all')">Limpar Filtro</button>
           </div>
           <div id="arsenalFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;"></div>
@@ -1334,14 +1376,14 @@
   </div>
 
   <!-- Windows 11 Native Toast -->
-  <div id="toastBar" class="toast-bar"></div>
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
 
   <!-- Modal Editor de Aparencia & Filtros -->
-  <div id="appearanceModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
+  <div id="appearanceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appearanceModalTitle" onclick="if(event.target===this)this.style.display='none'">
     <div class="card" style="max-width:480px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
       <div class="card-header">
-        <h3 class="card-title">Personalizar Apar&ecirc;ncia &amp; Filtros</h3>
-        <button class="btn" style="padding:4px 10px;" onclick="document.getElementById('appearanceModal').style.display='none'">&times;</button>
+        <h3 id="appearanceModalTitle" class="card-title">Personalizar Apar&ecirc;ncia &amp; Filtros</h3>
+        <button type="button" class="btn" aria-label="Fechar" style="padding:4px 10px;" onclick="document.getElementById('appearanceModal').style.display='none'">&times;</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:14px;font-size:13px;">
         <div>
@@ -1376,26 +1418,26 @@
   </div>
 
   <!-- Modal Editar Conta -->
-  <div id="editAccountModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
+  <div id="editAccountModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editAccountModalTitle" onclick="if(event.target===this)this.style.display='none'">
     <div class="card" style="max-width:460px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
       <div class="card-header">
-        <h3 class="card-title">Editar Conta Monitorada</h3>
-        <button class="btn" style="padding:4px 10px;" onclick="document.getElementById('editAccountModal').style.display='none'">&times;</button>
+        <h3 id="editAccountModalTitle" class="card-title">Editar Conta Monitorada</h3>
+        <button type="button" class="btn" aria-label="Fechar" style="padding:4px 10px;" onclick="document.getElementById('editAccountModal').style.display='none'">&times;</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
         <input type="hidden" id="editAccId" />
         <input type="hidden" id="editAccProvider" />
         <div>
-          <label style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Apelido / Nome da Conta</label>
+          <label for="editAccLabel" style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Apelido / Nome da Conta</label>
           <input id="editAccLabel" type="text" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);" />
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Limite Di&aacute;rio (tokens)</label>
+            <label for="editAccDaily" style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Limite Di&aacute;rio (tokens)</label>
             <input id="editAccDaily" type="number" min="1000" step="50000" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);" />
           </div>
           <div>
-            <label style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Limite Semanal (tokens)</label>
+            <label for="editAccWeekly" style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Limite Semanal (tokens)</label>
             <input id="editAccWeekly" type="number" min="1000" step="100000" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);" />
           </div>
         </div>
@@ -1404,19 +1446,19 @@
           <span>Conta ativa no balanceamento e monitoramento</span>
         </label>
         <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
-          <button class="btn" onclick="document.getElementById('editAccountModal').style.display='none'">Cancelar</button>
-          <button class="btn ok" onclick="saveEditedAccount()">Salvar Altera&ccedil;&otilde;es</button>
+          <button type="button" class="btn" onclick="document.getElementById('editAccountModal').style.display='none'">Cancelar</button>
+          <button type="button" class="btn ok" onclick="saveEditedAccount()">Salvar Altera&ccedil;&otilde;es</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Modal Apoiar Projeto & Sobre o Autor -->
-  <div id="supportModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
+  <div id="supportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle" onclick="if(event.target===this)this.style.display='none'">
     <div class="card" style="max-width:500px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
       <div class="card-header">
-        <h3 class="card-title">&#9829; Apoie o TokenPulse &amp; Outros Projetos</h3>
-        <button class="btn" style="padding:4px 10px;" onclick="document.getElementById('supportModal').style.display='none'">&times;</button>
+        <h3 id="supportModalTitle" class="card-title">&#9829; Apoie o TokenPulse &amp; Outros Projetos</h3>
+        <button type="button" class="btn" aria-label="Fechar" style="padding:4px 10px;" onclick="document.getElementById('supportModal').style.display='none'">&times;</button>
       </div>
       <p style="font-size:13px;color:var(--text-soft);line-height:1.6;margin-top:0;">
         O <strong>TokenPulse</strong> e os demais aplicativos e jogos do autor s&atilde;o <strong>100% gratuitos e sem an&uacute;ncios</strong>. Se este projeto economizou seus tokens ou facilitou seu dia a dia, considere apoiar ou deixar uma estrela no GitHub!
@@ -1468,8 +1510,8 @@
     }
 
     async function syncEverything(btn) {
-      const old = btn ? btn.textContent : "";
-      if (btn) { btn.disabled = true; btn.textContent = "Sincronizando..."; }
+      const oldHtml = btn ? btn.innerHTML : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Sincronizando…"; }
       try {
         await Promise.all([
           refreshCliMonitor(true),
@@ -1482,7 +1524,7 @@
       } catch (e) {
         showToast("Erro ao sincronizar: " + String(e));
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = old; }
+        if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
       }
     }
 
@@ -1506,7 +1548,7 @@
     }
 
     function healthPt(name) {
-      return { green: "Saudavel", yellow: "Atencao", red: "Critico", gray: "Pausado" }[name] || "Saudavel";
+      return { green: "Saudável", yellow: "Atenção", red: "Crítico", gray: "Pausado" }[name] || "Saudável";
     }
 
     function esc(s) {
@@ -1925,14 +1967,14 @@
         const ocCard = `
           <div class="card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;">OpenCode CLI</strong>
+              <strong style="font-size:13.5px;">OpenCode CLI (DeepSeek)</strong>
               <div class="status-connect-group">
                 <span class="tag ${oc.installed ? "ok" : "warn"}">${oc.installed ? "Online" : "Offline"}</span>
-                <button class="btn-mini" onclick="connectProviderAccount('opencode_cli')">${oc.installed ? "Conectar Contas" : "Fazer Login"}</button>
+                <button class="btn-mini" onclick="connectProviderAccount('opencode_cli')">${oc.installed ? "Abrir / Reconectar" : "Conectar"}</button>
               </div>
             </div>
             <div class="mono" style="font-size:12px;color:var(--text-soft);line-height:1.65;">
-              Modelo: <strong style="color:#fff;">${esc(oc.last_model || "DeepSeek")}</strong><br>
+              Modelo: <strong style="color:#fff;">${esc(oc.last_model || "DeepSeek Free")}</strong><br>
               Hoje: <strong style="color:#fff;">${oc.day_messages || 0}</strong> msgs (${(oc.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
               Semana: <strong style="color:#fff;">${oc.week_messages || 0}</strong> msgs (${(oc.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
               Sess&otilde;es: ${oc.total_sessions || 0} &bull; Custo: $${(oc.cost_usd || 0).toFixed(4)}
@@ -1940,15 +1982,34 @@
           </div>
         `;
 
-        const addSlotCard = `
-          <div class="add-card-slot" onclick="focusConnectHub()">
-            <div style="font-size:24px;line-height:1;color:#fdba74;">+</div>
-            <strong style="font-size:13.5px;color:#fff;">Adicionar / Conectar Conta</strong>
-            <div style="font-size:12px;color:var(--muted);max-width:220px;">Fa&ccedil;a login em outra conta Google, Claude, Codex ou DeepSeek e monitore em tempo real.</div>
+        const ollamaUp = (m.active_windows || []).some(w => (w.process || "").toLowerCase() === "ollama.exe");
+        const ollamaModelTxt = document.getElementById("kOllama")?.textContent || "qwen2.5:3b";
+        const ollamaCard = `
+          <div class="card" style="margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <strong style="font-size:13.5px;">Ollama Local (100% Gr&aacute;tis)</strong>
+              <div class="status-connect-group">
+                <span class="tag ${ollamaUp ? "ok" : "warn"}">${ollamaUp ? "Online" : "Parado"}</span>
+                <button class="btn-mini" onclick="navigateTo('guide')">Configurar</button>
+              </div>
+            </div>
+            <div class="mono" style="font-size:12px;color:var(--text-soft);line-height:1.65;">
+              Modelo ativo: <strong style="color:#fff;">${esc(ollamaModelTxt)}</strong><br>
+              Custo na cota Pro: <strong style="color:var(--ok);">0 tokens</strong><br>
+              Uso: SEO, textos em lote, resumo de logs e classifica&ccedil;&atilde;o local.
+            </div>
           </div>
         `;
 
-        document.getElementById("cliAccountsGrid").innerHTML = agyCards + clCard + cxCard + ocCard + addSlotCard;
+        const addSlotCard = `
+          <button type="button" class="add-card-slot" onclick="focusConnectHub()">
+            <div style="font-size:24px;line-height:1;color:#fdba74;">+</div>
+            <strong style="font-size:13.5px;color:#fff;">Adicionar / Conectar Conta</strong>
+            <div style="font-size:12px;color:var(--muted);max-width:220px;">Fa&ccedil;a login em outra conta Google, Claude, Codex, OpenCode ou Ollama e monitore em tempo real.</div>
+          </button>
+        `;
+
+        document.getElementById("cliAccountsGrid").innerHTML = agyCards + clCard + cxCard + ocCard + ollamaCard + addSlotCard;
         // Update labeled AI Dock status dots in sidebar
         const setDot = (id, on) => { const d = document.getElementById(id); if (d) d.classList.toggle("on", Boolean(on)); };
         const agyList = m.antigravity_accounts || [];
@@ -2306,7 +2367,7 @@
                 <div>
                   <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;overflow-x:auto;margin-bottom:8px;">${esc(it.install_cmd)}</div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="btn ok" style="padding:5px 10px;font-size:12px;" onclick="copyCmd(this, '${esc(it.install_cmd).replace(/'/g, "\\'")}')">Copiar Comando</button>
+                    <button type="button" class="btn ok" style="padding:5px 10px;font-size:12px;" data-copy="${esc(it.install_cmd)}" onclick="copyCmd(this, this.dataset.copy)">Copiar Comando</button>
                     <a href="${esc(it.url)}" target="_blank" rel="noopener" class="btn" style="padding:5px 10px;font-size:12px;text-decoration:none;">Abrir GitHub / Docs</a>
                   </div>
                 </div>
@@ -2729,6 +2790,9 @@
     }
 
     async function deleteAccountUI(id) {
+      const acc = cachedManagedAccounts.find(x => x.account_id === id);
+      const label = acc ? (acc.label || id) : id;
+      if (!confirm(`Remover a conta "${label}" do monitoramento?`)) return;
       try {
         const resp = await fetch("/v1/accounts/manage/" + encodeURIComponent(id), { method: "DELETE", headers });
         if (!resp.ok) {
@@ -2743,6 +2807,25 @@
         showAccStatus("Falha ao remover conta.", true);
       }
     }
+
+    // Keyboard accessibility for clickable summary cards and Escape to close modals
+    document.querySelectorAll(".clickable").forEach(el => {
+      if (!el.hasAttribute("role")) el.setAttribute("role", "button");
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        ["appearanceModal", "editAccountModal", "supportModal"].forEach(id => {
+          const m = document.getElementById(id);
+          if (m && m.style.display !== "none") m.style.display = "none";
+        });
+        return;
+      }
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("clickable")) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
 
     applyAppearancePrefs();
     const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
