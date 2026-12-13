@@ -11,7 +11,6 @@ $AgyExe = Join-Path $env:LOCALAPPDATA "agy\bin\agy.exe"
 $SmartClaudePs1 = Join-Path $ProjectRoot "scripts\smart_claude.ps1"
 $OllamaCliPs1 = Join-Path $ProjectRoot "scripts\ollama_cli.ps1"
 $LaunchTpVbs = Join-Path $ProjectRoot "scripts\launch_tokenpulse.vbs"
-$BannerAns = Join-Path $ProjectRoot "assets\banner_3ias.ans"
 
 # Paleta Claude Code Fosca & Calma (Laranja Terracota + Bege Fosco + Carvao Quente #171513)
 $ESC = [char]27
@@ -116,7 +115,7 @@ $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "dashboard"; d
 $defaultNum = if ($bestAgyIdx -gt 0) { $bestAgyIdx } else { 1 }
 
 if ($DryRun) {
-    Write-Output "HUB_V24_OK: options=$($options.Count) default=$defaultNum agy=$($accounts.Count) claude=$hasClaude opencode=$hasOpenCode ollama=$hasOllama banner=$(Test-Path $BannerAns)"
+    Write-Output "HUB_V241_OK: options=$($options.Count) default=$defaultNum agy=$($accounts.Count) claude=$hasClaude opencode=$hasOpenCode ollama=$hasOllama"
     exit 0
 }
 
@@ -125,13 +124,12 @@ Write-Host -NoNewline "$ESC]11;#171513$ESC\"
 Clear-Host
 
 Write-Host ""
-if (Test-Path $BannerAns) {
-    Get-Content -Path $BannerAns -Encoding UTF8 | ForEach-Object { Write-Host $_ }
-}
-Write-Host ""
-Write-Host "      ${C_CLAUDE}${BOLD}CLAUDE CODE${RST}          ${C_AGY}${BOLD}★  ANTIGRAVITY  ★${RST}          ${C_OLLAMA}${BOLD}OLLAMA LOCAL${RST}"
-Write-Host "      ${C_MUTED}──────────────────────────────────────────────────────────────────────────────────────${RST}"
-Write-Host "      ${BOLD}${C_BEIGE}TokenPulse v2.4${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}  ${C_MUTED}•${RST}  ${C_SAND}Paleta Conforto Fosco${RST}"
+Write-Host "    ${C_CLAUDE}╭────────────────────────────────────────────────────────────────────────────────────────────╮${RST}"
+Write-Host "    ${C_CLAUDE}│${RST}                                                                                            ${C_CLAUDE}│${RST}"
+Write-Host "    ${C_CLAUDE}│${RST}    ${C_CLAUDE}${BOLD}✦  CLAUDE CODE${RST}      ${C_MUTED}│${RST}      ${C_AGY}${BOLD}▲  ANTIGRAVITY${RST}      ${C_MUTED}│${RST}      ${C_OLLAMA}${BOLD}◈  OLLAMA LOCAL${RST}      ${C_MUTED}│${RST}   ${C_LAV}${BOLD}◇ DEEPSEEK${RST}   ${C_CLAUDE}│${RST}"
+Write-Host "    ${C_CLAUDE}│${RST}                                                                                            ${C_CLAUDE}│${RST}"
+Write-Host "    ${C_CLAUDE}│${RST}    ${BOLD}${C_BEIGE}TokenPulse v2.4${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}   ${C_MUTED}•${RST}  ${C_SAND}Conforto Visual${RST}       ${C_CLAUDE}│${RST}"
+Write-Host "    ${C_CLAUDE}╰────────────────────────────────────────────────────────────────────────────────────────────╯${RST}"
 Write-Host ""
 Write-Host "    ${C_MUTED}╭────────────────────────────────────────────────────────────────────────────────────────────╮${RST}"
 

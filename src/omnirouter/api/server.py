@@ -108,11 +108,24 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     # ------------------------------------------------------------------
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon() -> Response:
-        bundled = state["cfg"].project_root / "assets" / "tokenpulse.ico"
-        ico = bundled if bundled.exists() else (Path.home() / ".claude" / "icones" / "tokenpulse.ico")
+        for name in ("central_ia.ico", "tokenpulse.ico"):
+            p = state["cfg"].project_root / "assets" / name
+            if p.exists():
+                return FileResponse(p, media_type="image/x-icon")
+        ico = Path.home() / ".claude" / "icones" / "tokenpulse.ico"
         if ico.exists():
             return FileResponse(ico, media_type="image/x-icon")
         return Response(status_code=204)
+
+    @app.get("/assets/{filename}", include_in_schema=False)
+    async def serve_asset(filename: str) -> Response:
+        if "/" in filename or "\\" in filename or ".." in filename:
+            raise HTTPException(status_code=400, detail="Invalid filename")
+        p = state["cfg"].project_root / "assets" / filename
+        if not p.exists():
+            raise HTTPException(status_code=404, detail="Not found")
+        media = "image/png" if p.suffix.lower() == ".png" else "image/x-icon"
+        return FileResponse(p, media_type=media)
 
     @app.get("/", response_class=HTMLResponse)
     async def root_redirect() -> RedirectResponse:
