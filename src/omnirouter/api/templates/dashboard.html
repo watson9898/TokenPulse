@@ -440,6 +440,11 @@
           Simulador &amp; A&ccedil;&otilde;es
           <span id="navApprovalsBadge" class="badge-pill" style="display:none;">0</span>
         </button>
+        <button class="nav-btn" data-view="ias" onclick="switchView('ias', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Guia das IAs (CLI &amp; IDE)
+          <span class="badge-pill">Novo</span>
+        </button>
         <button class="nav-btn" data-view="arsenal" onclick="switchView('arsenal', this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           Arsenal &amp; Skills
@@ -712,7 +717,169 @@
         </div>
       </section>
 
-      <!-- VIEW 4: ARSENAL & SKILLS -->
+      <!-- VIEW 4: GUIA DAS IAS (CLI, IDE, COTAS & INSTALACAO PASSO A PASSO) -->
+      <section id="view-ias" class="view">
+        <div class="card" style="border-color:rgba(217,119,87,0.35);">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">O que &eacute; IA no Terminal (CLI), na IDE e no Navegador &mdash; e como funcionam as Cotas</h3>
+              <div class="card-hint">Se voc&ecirc; s&oacute; usava IA pelo navegador, aqui est&aacute; tudo explicado de forma simples para aproveitar 100% do poder das IAs no seu PC.</div>
+            </div>
+          </div>
+
+          <div class="grid3" style="margin-bottom:14px;">
+            <div class="inset">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="color:var(--cyan);">1. Chat no Navegador (Web)</strong>
+                <span class="tag">Cota Web</span>
+              </div>
+              <p style="font-size:12.5px;color:var(--text-soft);line-height:1.55;margin:0;">
+                &Eacute; o site normal (gemini.google.com, claude.ai). Bom para perguntas r&aacute;pidas e brainstorming, mas <strong>n&atilde;o mexe nos arquivos do seu PC</strong>. Tem sua pr&oacute;pria cota web separada.
+              </p>
+            </div>
+            <div class="inset">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="color:var(--claude);">2. IA no Terminal (CLI)</strong>
+                <span class="tag claude">Cota Agente CLI</span>
+              </div>
+              <p style="font-size:12.5px;color:var(--text-soft);line-height:1.55;margin:0;">
+                Roda direto numa janela de terminal (<code>agy</code>, <code>claude</code>, <code>opencode</code>, <code>ollama</code>). L&ecirc; pastas, cria c&oacute;digo, roda comandos e gera arquivos sozinha &mdash; super leve na RAM e ideal para o dia a dia!
+              </p>
+            </div>
+            <div class="inset">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="color:var(--purple);">3. Vers&atilde;o IDE (Editor Visual)</strong>
+                <span class="tag">Cota Agente IDE</span>
+              </div>
+              <p style="font-size:12.5px;color:var(--text-soft);line-height:1.55;margin:0;">
+                O <strong>Antigravity IDE</strong> (parecido com VS Code) junta editor de c&oacute;digo, &aacute;rvore de arquivos, diffs visuais e o agente IA lado a lado. &Oacute;timo para projetos grandes onde voc&ecirc; quer ver cada arquivo aberto.
+              </p>
+            </div>
+          </div>
+
+          <div class="inset" style="border-left:4px solid var(--claude);background:rgba(217,119,87,0.08);">
+            <strong style="color:var(--text);font-size:13.5px;">Como funcionam as 2 Cotas (e por que voc&ecirc; quase nunca precisa ficar travado):</strong>
+            <ul style="margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+              <li><strong>Conversa Web vs CLI / IDE:</strong> a conversa do navegador tem um limite pr&oacute;prio, diferente dos agentes CLI/IDE. Use a web para d&uacute;vidas r&aacute;pidas e poupe a cota do agente para construir projetos!</li>
+              <li><strong>Janela de 5 Horas vs Cota Semanal (Antigravity):</strong> cada conta tem um limite de curto prazo (<strong>renova a cada 5 horas</strong>) e um limite <strong>semanal</strong>. Al&eacute;m disso, os modelos <strong>Gemini</strong> t&ecirc;m cota separada dos modelos <strong>Claude/GPT</strong> dentro do Antigravity.</li>
+              <li><strong>Truque do TokenPulse:</strong> o atalho <strong>Central de IAs</strong> mostra exatamente qual conta est&aacute; mais livre agora e alterna entre <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenCode/DeepSeek</strong> e <strong>Ollama Local (sem limite)</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Passo a Passo: Como Instalar e Usar Cada IA (CLI &amp; IDE)</h3>
+              <div class="card-hint">Siga na ordem abaixo &mdash; clique em <strong>Copiar Comando</strong> e cole no PowerShell do Windows.</div>
+            </div>
+          </div>
+
+          <div class="grid2" style="margin-bottom:0;">
+            <!-- Card 1: Antigravity -->
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="/assets/logo_antigravity.png" style="width:28px;height:28px;border-radius:7px;" />
+                  <div>
+                    <strong style="font-size:14.5px;color:var(--cyan);">1. Antigravity (CLI + IDE)</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">Agente oficial Google Gemini (Pro &amp; Flash) no terminal e na IDE</div>
+                  </div>
+                </div>
+                <ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+                  <li>Baixe e instale o <strong>Antigravity IDE</strong> (j&aacute; instala o comando <code>agy</code> no terminal).</li>
+                  <li>Abra o terminal, digite <code>agy</code> e fa&ccedil;a login na sua conta Google.</li>
+                  <li>No dia a dia, use <code>/model</code> para escolher o modelo, <code>/plan</code> para planejar e <code>agy usage</code> para ver suas cotas de 5h e semanal.</li>
+                  <li>Quer usar a vers&atilde;o visual? Abra o <strong>Antigravity IDE</strong> na pasta do seu projeto.</li>
+                </ol>
+              </div>
+              <div>
+                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">agy --effort medium</div>
+                <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'agy --effort medium')">Copiar Comando CLI</button>
+              </div>
+            </div>
+
+            <!-- Card 2: Claude Code -->
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="/assets/logo_claude.png" style="width:28px;height:28px;border-radius:7px;" />
+                  <div>
+                    <strong style="font-size:14.5px;color:var(--claude);">2. Claude Code (CLI)</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">Agente oficial Anthropic no terminal (Sonnet, Haiku &amp; Opus)</div>
+                  </div>
+                </div>
+                <ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+                  <li>Instale o <strong>Node.js LTS</strong> no Windows (<code>winget install OpenJS.NodeJS.LTS</code>).</li>
+                  <li>Instale o Claude Code globalmente com o comando abaixo.</li>
+                  <li>Digite <code>claude</code> no terminal e conecte sua conta Anthropic.</li>
+                  <li>Dica de economia: o <strong>TokenPulse</strong> j&aacute; abre com <code>--model sonnet --fallback-model haiku</code> para n&atilde;o queimar cota Opus &agrave; toa!</li>
+                </ol>
+              </div>
+              <div>
+                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">npm install -g @anthropic-ai/claude-code</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g @anthropic-ai/claude-code')">Copiar Instala&ccedil;&atilde;o</button>
+                  <a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">Docs Oficiais</a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Ollama Local -->
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="/assets/logo_ollama.png" style="width:28px;height:28px;border-radius:7px;background:#faf6f0;padding:2px;" />
+                  <div>
+                    <strong style="font-size:14.5px;color:var(--ok);">3. Ollama Local (100% Gr&aacute;tis &amp; Offline)</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">Roda direto na sua placa de v&iacute;deo ou RAM &mdash; zero limite de cota</div>
+                  </div>
+                </div>
+                <ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+                  <li>Instale o Ollama no Windows com o comando abaixo (ou em <code>ollama.com</code>).</li>
+                  <li>Baixe o modelo ideal para sua GPU (confira na aba <strong>Hardware &amp; Guia</strong>).</li>
+                  <li>Para conversar direto no terminal: digite <code>ollama run qwen2.5:3b</code>.</li>
+                  <li>Deixe o Ollama aberto em segundo plano: o <strong>TokenPulse</strong> usa ele automaticamente para SEO, textos e resumos gr&aacute;tis!</li>
+                </ol>
+              </div>
+              <div>
+                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">winget install -e --id Ollama.Ollama &amp;&amp; ollama pull qwen2.5:3b</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'winget install -e --id Ollama.Ollama && ollama pull qwen2.5:3b')">Copiar Instala&ccedil;&atilde;o</button>
+                  <a href="https://ollama.com" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">Site Oficial</a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 4: OpenCode + DeepSeek -->
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <div style="width:28px;height:28px;border-radius:7px;background:rgba(180,156,224,0.2);border:1px solid rgba(180,156,224,0.4);display:flex;align-items:center;justify-content:center;color:var(--purple);font-weight:700;">&diamond;</div>
+                  <div>
+                    <strong style="font-size:14.5px;color:var(--purple);">4. OpenCode CLI + DeepSeek</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">Terminal multi-modelo ultra-econ&ocirc;mico para c&oacute;digo rotineiro (Tier 2)</div>
+                  </div>
+                </div>
+                <ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+                  <li>Com o Node.js instalado, rode o comando de instala&ccedil;&atilde;o abaixo.</li>
+                  <li>Abra digitando <code>opencode</code> e selecione um modelo gratuito ou DeepSeek.</li>
+                  <li>O <strong>TokenPulse</strong> delega scripts, boilerplate e testes para ele automaticamente via MCP (<code>delegate_code_task</code>), poupando sua cota Pro!</li>
+                </ol>
+              </div>
+              <div>
+                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">npm install -g opencode-ai</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g opencode-ai')">Copiar Instala&ccedil;&atilde;o</button>
+                  <a href="https://github.com/opencode-ai/opencode" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">GitHub</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: ARSENAL & SKILLS -->
       <section id="view-arsenal" class="view">
         <div class="card">
           <div class="card-header">
@@ -813,6 +980,7 @@
       overview: "Central de Cotas & Inteligencia Local",
       quotas: "Cotas Detalhadas & Historico de Decisoes",
       tools: "Simulador de Roteamento & Ferramentas FinOps",
+      ias: "Guia Completo das IAs — CLI, IDE, Cotas & Instalacao",
       arsenal: "Arsenal de Skills, Ferramentas & Repositorios GitHub",
       guide: "Hardware Local & Guia Rapido de Uso"
     };
