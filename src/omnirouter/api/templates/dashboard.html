@@ -416,7 +416,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.7 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.8 &bull; Win11 &amp; Claude Matte</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
@@ -655,6 +655,7 @@
             <input id="accLabel" type="text" placeholder="Nome / E-mail (ex: Conta C Trabalho)" />
             <select id="accProv" style="background:var(--bg-inset);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px;font-size:13px;">
               <option value="gemini_api">Antigravity / Gemini</option>
+              <option value="openai_gpt">OpenAI / Codex GPT</option>
               <option value="deepseek">DeepSeek / OpenCode</option>
               <option value="ollama">Ollama Local</option>
             </select>
@@ -898,6 +899,29 @@
                   <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g opencode-ai')">Copiar Instala&ccedil;&atilde;o</button>
                   <a href="https://github.com/opencode-ai/opencode" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">GitHub</a>
                 </div>
+              </div>
+            </div>
+
+            <!-- Card 5: OpenAI Codex CLI (GPT) -->
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;grid-column:1 / -1;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <div style="width:28px;height:28px;border-radius:7px;background:rgba(118,196,148,0.2);border:1px solid rgba(118,196,148,0.45);display:flex;align-items:center;justify-content:center;color:var(--ok);font-weight:700;">&#9673;</div>
+                  <div>
+                    <strong style="font-size:14.5px;color:var(--ok);">5. OpenAI Codex CLI (ChatGPT / GPT)</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">Agente oficial da OpenAI no terminal &mdash; para usu&aacute;rios com plano ChatGPT Plus/Pro ou chave de API</div>
+                  </div>
+                </div>
+                <ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+                  <li>Com o Node.js instalado, rode o comando abaixo (ou escolha <strong>OpenAI Codex</strong> direto na <strong>Central de IAs</strong>).</li>
+                  <li>Digite <code>codex</code> no terminal e fa&ccedil;a login com sua conta ChatGPT Plus/Pro (ou informe sua <code>OPENAI_API_KEY</code>).</li>
+                  <li>Funciona em conjunto com o <strong>TokenPulse</strong>: use o GPT para racioc&iacute;nio/c&oacute;digo e deixe o <strong>Ollama Local</strong> cuidar de SEO, textos e resumos gr&aacute;tis!</li>
+                </ol>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <div class="mono" style="flex:1;min-width:220px;font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;">npm install -g @openai/codex</div>
+                <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g @openai/codex')">Copiar Instala&ccedil;&atilde;o</button>
+                <a href="https://github.com/openai/codex" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">GitHub Oficial</a>
               </div>
             </div>
           </div>

@@ -28,6 +28,13 @@
           "url": "https://github.com/opencode-ai/opencode"
         },
         {
+          "name": "OpenAI Codex CLI (ChatGPT / GPT)",
+          "badge": "CLI Oficial",
+          "summary": "Agente oficial da OpenAI no terminal para usuarios com plano ChatGPT Plus/Pro ou API key.",
+          "install_cmd": "npm install -g @openai/codex",
+          "url": "https://github.com/openai/codex"
+        },
+        {
           "name": "Skills Ponytail & Token-Saver",
           "badge": "Skill",
           "summary": "Mantem o agente enxuto (YAGNI, menor mudanca possivel) e audita desperdicio de contexto automaticamente.",

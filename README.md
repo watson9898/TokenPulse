@@ -2,7 +2,7 @@
   <img src="assets/central_ia.png" alt="TokenPulse" width="110" />
 </p>
 
-<h1 align="center">TokenPulse v2.7</h1>
+<h1 align="center">TokenPulse v2.8</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/pytest-11%20passed-76C494" alt="pytest 11 passed" />
@@ -12,7 +12,7 @@
 
 <p align="center">
   <strong>Central Windows 11 + Claude Code de Monitoramento de Cotas, Roteamento Multi-IA e Economia de Tokens (FinOps)</strong><br />
-  100% gratuito, completo e sem an&uacute;ncios &bull; Integra <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenCode / DeepSeek</strong> e <strong>Ollama Local</strong> via MCP (<code>tokenpulse-mcp</code>).
+  100% gratuito, completo e sem an&uacute;ncios &bull; Integra <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenAI Codex (GPT)</strong>, <strong>OpenCode / DeepSeek</strong> e <strong>Ollama Local</strong> via MCP (<code>tokenpulse-mcp</code>).
 </p>
 
 ---

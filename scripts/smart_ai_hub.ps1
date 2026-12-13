@@ -73,6 +73,7 @@ function Get-TokenPulseData {
 
 $hasAgy = Test-Path $AgyExe
 $hasClaude = [bool](Get-Command claude -ErrorAction SilentlyContinue)
+$hasCodex = [bool](Get-Command codex -ErrorAction SilentlyContinue)
 $hasOpenCode = [bool](Get-Command opencode -ErrorAction SilentlyContinue)
 $hasOllama = [bool](Get-Command ollama -ErrorAction SilentlyContinue)
 
@@ -131,6 +132,7 @@ foreach ($a in $accounts) {
     }
 }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "claude"; data = $null }
+$options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "codex"; data = $null }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "opencode"; data = $null }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "ollama"; data = $null }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "dashboard"; data = $null }
@@ -150,9 +152,9 @@ Clear-Host
 Write-Host ""
 Write-Host "    ${C_CLAUDE}╭────────────────────────────────────────────────────────────────────────────────────────────╮${RST}"
 Write-Host "    ${C_CLAUDE}│${RST}                                                                                            ${C_CLAUDE}│${RST}"
-Write-Host "    ${C_CLAUDE}│${RST}    ${C_CLAUDE}${BOLD}✦  CLAUDE CODE${RST}      ${C_MUTED}│${RST}      ${C_AGY}${BOLD}▲  ANTIGRAVITY${RST}      ${C_MUTED}│${RST}      ${C_OLLAMA}${BOLD}◈  OLLAMA LOCAL${RST}      ${C_MUTED}│${RST}   ${C_LAV}${BOLD}◇ DEEPSEEK${RST}   ${C_CLAUDE}│${RST}"
+Write-Host "    ${C_CLAUDE}│${RST}   ${C_CLAUDE}${BOLD}✦ CLAUDE${RST}   ${C_MUTED}│${RST}   ${C_AGY}${BOLD}▲ ANTIGRAVITY${RST}   ${C_MUTED}│${RST}   ${C_SAGE}${BOLD}◉ GPT CODEX${RST}   ${C_MUTED}│${RST}   ${C_OLLAMA}${BOLD}◈ OLLAMA${RST}   ${C_MUTED}│${RST}   ${C_LAV}${BOLD}◇ DEEPSEEK${RST}   ${C_CLAUDE}│${RST}"
 Write-Host "    ${C_CLAUDE}│${RST}                                                                                            ${C_CLAUDE}│${RST}"
-Write-Host "    ${C_CLAUDE}│${RST}    ${BOLD}${C_BEIGE}TokenPulse v2.4${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}   ${C_MUTED}•${RST}  ${C_SAND}Conforto Visual${RST}       ${C_CLAUDE}│${RST}"
+Write-Host "    ${C_CLAUDE}│${RST}    ${BOLD}${C_BEIGE}TokenPulse v2.8${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}   ${C_MUTED}•${RST}  ${C_SAND}Conforto Visual${RST}       ${C_CLAUDE}│${RST}"
 Write-Host "    ${C_CLAUDE}╰────────────────────────────────────────────────────────────────────────────────────────────╯${RST}"
 Write-Host ""
 Write-Host "    ${C_MUTED}╭────────────────────────────────────────────────────────────────────────────────────────────╮${RST}"
@@ -174,6 +176,12 @@ foreach ($opt in $options) {
             $cTag = if ($hasClaude) { "${C_SAGE}[PRONTO]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
             Write-Host "    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Claude Code${RST}      ${C_SAND}— Sonnet → Haiku fallback (Auto-Economia)${RST}  $cTag"
             Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Protege sua cota Opus por padrao • use /model quando precisar de maxima potencia${RST}"
+            Write-Host "    ${C_MUTED}│${RST}"
+        }
+        "codex" {
+            $gTag = if ($hasCodex) { "${C_SAGE}[PRONTO]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
+            Write-Host "    ${C_MUTED}│${RST}   ${C_SAGE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}OpenAI Codex${RST}     ${C_SAND}— ChatGPT / GPT CLI (Conta Plus/Pro ou API)${RST}  $gTag"
+            Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Agente oficial da OpenAI no terminal para quem assina ChatGPT ou API GPT${RST}"
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "opencode" {
@@ -223,6 +231,14 @@ switch ($selected.kind) {
             & npm install -g @anthropic-ai/claude-code
         }
         if (Test-Path $SmartClaudePs1) { & $SmartClaudePs1 } else { & claude --model sonnet --fallback-model haiku --effort medium }
+    }
+    "codex" {
+        if (-not $hasCodex) {
+            Write-Host "`n    ${C_SAGE}▶ Instalando OpenAI Codex CLI (GPT) via npm...${RST}`n"
+            & npm install -g @openai/codex
+        }
+        Write-Host "`n    ${C_SAGE}▶ Abrindo OpenAI Codex CLI (GPT)...${RST}`n"
+        & codex
     }
     "opencode" {
         if (-not $hasOpenCode) {

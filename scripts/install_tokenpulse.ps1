@@ -10,9 +10,9 @@ $PywExe      = Join-Path $ProjectRoot ".venv\Scripts\pythonw.exe"
 $PyExe       = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
 $UninstallPs = Join-Path $ProjectRoot "scripts\uninstall_tokenpulse.ps1"
 
-Write-Host "[TokenPulse] Instalando v2.7.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
+Write-Host "[TokenPulse] Instalando v2.8.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
 
-# 1b. Verifica e instala CLIs de IA ausentes (Ollama, Claude Code, OpenCode) para o usuario so fazer login
+# 1b. Verifica e instala CLIs de IA ausentes (Ollama, Claude Code, Codex GPT, OpenCode) para o usuario so fazer login
 Write-Host "[TokenPulse] Verificando CLIs de IA instaladas..." -ForegroundColor Cyan
 $hasWinget = [bool](Get-Command winget -ErrorAction SilentlyContinue)
 $hasNpm    = [bool](Get-Command npm -ErrorAction SilentlyContinue)
@@ -23,6 +23,10 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue) -and $hasWinget) {
 if (-not (Get-Command claude -ErrorAction SilentlyContinue) -and $hasNpm) {
     Write-Host "  -> Instalando Claude Code CLI via npm..." -ForegroundColor DarkYellow
     try { & npm install -g @anthropic-ai/claude-code 2>&1 | Out-Null } catch {}
+}
+if (-not (Get-Command codex -ErrorAction SilentlyContinue) -and $hasNpm) {
+    Write-Host "  -> Instalando OpenAI Codex CLI (GPT) via npm..." -ForegroundColor Green
+    try { & npm install -g @openai/codex 2>&1 | Out-Null } catch {}
 }
 if (-not (Get-Command opencode -ErrorAction SilentlyContinue) -and $hasNpm) {
     Write-Host "  -> Instalando OpenCode CLI (DeepSeek) via npm..." -ForegroundColor Magenta
@@ -163,7 +167,7 @@ $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TokenPulse
 if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
 $sizeKB = [int][math]::Round(((Get-ChildItem $ProjectRoot -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum) / 1KB)
 Set-ItemProperty -Path $regPath -Name "DisplayName"      -Value "TokenPulse"
-Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.7.0"
+Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.8.0"
 Set-ItemProperty -Path $regPath -Name "Publisher"        -Value "TokenPulse Local AI"
 Set-ItemProperty -Path $regPath -Name "InstallLocation"  -Value $ProjectRoot
 Set-ItemProperty -Path $regPath -Name "InstallDate"      -Value (Get-Date -Format "yyyyMMdd")
@@ -199,4 +203,4 @@ Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyCont
     }
 }
 
-Write-Host "[TokenPulse] Instalacao v2.7.0 concluida com sucesso!" -ForegroundColor Green
+Write-Host "[TokenPulse] Instalacao v2.8.0 concluida com sucesso!" -ForegroundColor Green
