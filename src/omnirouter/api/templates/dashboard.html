@@ -315,6 +315,90 @@
     body[data-density="compact"] .kpi { padding: 12px 14px; }
     body[data-density="compact"] .kpi-val { font-size: 22px; margin: 4px 0 2px; }
     body[data-density="compact"] .main { padding: 16px 20px; }
+
+    /* Windows 11 Native Fluent Polish */
+    .nav-btn { position: relative; }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 22%;
+      bottom: 22%;
+      width: 3px;
+      border-radius: 99px;
+      background: var(--claude);
+    }
+    .ai-dock {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+    .ai-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-soft);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.14s;
+      overflow: hidden;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .ai-chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+    .ai-chip:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-strong);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .ai-chip img, .ai-chip svg { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
+    .ai-chip .ai-dot {
+      width: 6px; height: 6px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
+      background: #64748b;
+    }
+    .ai-chip .ai-dot.on { background: var(--ok); box-shadow: 0 0 6px rgba(34, 197, 94, 0.7); }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-soft);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .legend-chip:hover { background: rgba(255, 255, 255, 0.07); }
+    .legend-chip.off { opacity: 0.38; text-decoration: line-through; }
+    .toast-bar {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(28, 25, 23, 0.96);
+      border: 1px solid rgba(217, 119, 87, 0.55);
+      color: #fff;
+      font-size: 12.5px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(12px);
+    }
     .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
     .kpi-val { font-size: 26px; font-weight: 700; font-family: var(--font-mono); margin: 8px 0 4px; letter-spacing: -0.02em; }
     .kpi-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
@@ -523,13 +607,28 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.11 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.12 &bull; Windows 11 Native</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
-        <img src="/assets/logo_claude.png" title="Abrir Cotas & Claude Code" class="logo-quick" onclick="navigateTo('quotas')" style="width:26px;height:26px;border-radius:7px;" />
-        <img src="/assets/logo_antigravity.png" title="Abrir Cotas Antigravity" class="logo-quick" onclick="navigateTo('quotas')" style="width:32px;height:32px;border-radius:8px;box-shadow:0 0 12px rgba(217,119,87,0.3);" />
-        <img src="/assets/logo_ollama.png" title="Abrir Hardware & Ollama Local" class="logo-quick" onclick="navigateTo('guide')" style="width:26px;height:26px;border-radius:7px;background:#faf6f0;padding:2px;" />
+      <div class="ai-dock" title="IAs integradas — clique para gerenciar">
+        <button class="ai-chip" onclick="navigateTo('quotas')" title="Antigravity (Gemini Pro)">
+          <img src="/assets/logo_antigravity.png" alt="" /><span>Antigravity</span><span id="dotAgy" class="ai-dot on"></span>
+        </button>
+        <button class="ai-chip" onclick="navigateTo('quotas')" title="Claude Code (Anthropic)">
+          <img src="/assets/logo_claude.png" alt="" /><span>Claude</span><span id="dotClaude" class="ai-dot"></span>
+        </button>
+        <button class="ai-chip" onclick="navigateTo('quotas')" title="OpenAI Codex (GPT)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg><span>Codex</span><span id="dotCodex" class="ai-dot"></span>
+        </button>
+        <button class="ai-chip" onclick="navigateTo('quotas')" title="OpenCode / DeepSeek">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span>OpenCode</span><span id="dotOpenCode" class="ai-dot"></span>
+        </button>
+        <button class="ai-chip" onclick="navigateTo('guide')" title="Ollama Local (Grátis)">
+          <img src="/assets/logo_ollama.png" alt="" style="background:#faf6f0;padding:1px;" /><span>Ollama</span><span id="dotOllama" class="ai-dot"></span>
+        </button>
+        <button class="ai-chip" onclick="navigateTo('arsenal')" title="NotebookLM (Gemini Notebook MCP)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>NotebookLM</span><span id="dotNlm" class="ai-dot"></span>
+        </button>
       </div>
 
       <div class="nav-group">
@@ -565,7 +664,7 @@
 
       <div class="nav-group">
         <div class="nav-label">Sistema</div>
-        <button class="nav-btn" onclick="refreshCliMonitor(true)">
+        <button class="nav-btn" onclick="syncEverything(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           Atualizar Cotas Agora
         </button>
@@ -573,7 +672,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.5-1.5 3.5-3 3.5h-1.8a2 2 0 0 0-1.9 2.6c.4 1.3-.5 3.9-3.3 3.9z"/></svg>
           Apar&ecirc;ncia &amp; Filtros
         </button>
-        <button class="nav-btn" onclick="window.location.href='/setup'">
+        <button class="nav-btn" data-view="setup" onclick="switchView('setup', this); loadSetupDiagnostic();">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Assistente de Setup
         </button>
@@ -604,21 +703,21 @@
       <div class="topbar">
         <div>
           <h1 class="page-title" id="viewHeading">Central de Cotas &amp; Intelig&ecirc;ncia Local</h1>
-          <div class="page-sub">Acompanhe suas contas Antigravity, Claude Code, OpenCode e Ollama em tempo real sem desperdi&ccedil;ar tokens.</div>
+          <div class="page-sub">Monitoramento real de Antigravity, Claude Code, Codex, OpenCode, Ollama e NotebookLM.</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <div class="mode-switcher" title="Escolha como o TokenPulse decide qual IA usar">
-            <button id="mAUTO" class="mode-btn" onclick="setMode('AUTO')">AUTO</button>
-            <button id="mSUGGEST" class="mode-btn" onclick="setMode('SUGGEST')">SUGGEST</button>
-            <button id="mSHADOW" class="mode-btn" onclick="setMode('SHADOW')">SHADOW</button>
+            <button id="mAUTO" class="mode-btn" onclick="setMode('AUTO')" title="Escolhe sozinho a IA mais econômica">Autom&aacute;tico</button>
+            <button id="mSUGGEST" class="mode-btn" onclick="setMode('SUGGEST')" title="Pede sua aprovação antes de gastar cota">Aprovar</button>
+            <button id="mSHADOW" class="mode-btn" onclick="setMode('SHADOW')" title="Apenas monitora sem interferir">Observar</button>
           </div>
-          <button class="btn primary" onclick="refreshCliMonitor(true)">Sincronizar</button>
+          <button id="syncTopBtn" class="btn primary" onclick="syncEverything(this)">Sincronizar</button>
         </div>
       </div>
 
       <div class="mode-desc-bar">
         <span id="modeExplanation">Carregando modo de opera&ccedil;&atilde;o...</span>
-        <span class="mono" style="color:var(--muted);">Tier 0 Cache &rarr; Tier 1 Ollama &rarr; Tier 2 DeepSeek &rarr; Tier 3 Flash &rarr; Tier 4 Pro</span>
+        <span class="mono" style="color:var(--muted);">Cache &rarr; Ollama &rarr; DeepSeek &rarr; Flash &rarr; Pro</span>
       </div>
 
       <!-- VIEW 1: VISAO GERAL -->
@@ -659,12 +758,12 @@
           </div>
         </div>
 
-        <!-- YouTube Studio-style Savings History Chart -->
+        <!-- Multi-AI Hourly Activity & Savings Chart -->
         <div class="card" id="savingsChartCard">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Hist&oacute;rico de Economia de Tokens (Interativo)</h3>
-              <div class="card-hint">Passe o mouse para inspecionar ou <strong>clique em qualquer ponto/barra</strong> para fixar detalhes e navegar.</div>
+              <h3 class="card-title">Consumo por Hora &amp; Economia por IA</h3>
+              <div class="card-hint">1 linha por IA em tempo real. Clique na legenda para ligar/desligar qualquer IA ou clique no gr&aacute;fico para fixar a hora.</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <div class="mode-switcher">
@@ -672,20 +771,21 @@
                 <button id="chartBars" class="mode-btn" onclick="setChartStyle('bars')">Barras</button>
               </div>
               <div class="mode-switcher">
-                <button id="histDay" class="mode-btn active" onclick="loadSavingsHistory('day')">Dia (24h)</button>
+                <button id="histDay" class="mode-btn active" onclick="loadSavingsHistory('day')">Hoje (24h)</button>
                 <button id="histWeek" class="mode-btn" onclick="loadSavingsHistory('week')">Semana (7d)</button>
                 <button id="histMonth" class="mode-btn" onclick="loadSavingsHistory('month')">M&ecirc;s (30d)</button>
               </div>
             </div>
           </div>
-          <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border);">
-            <div><small style="color:var(--muted);display:block;font-size:11px;">Total no per&iacute;odo</small><strong id="hTotal" class="mono" style="font-size:20px;color:var(--claude);">0</strong></div>
-            <div><small style="color:var(--muted);display:block;font-size:11px;">Pico registrado</small><strong id="hPeak" class="mono" style="font-size:20px;color:var(--ok);">0</strong> <small id="hPeakLbl" style="color:var(--muted);"></small></div>
-            <div><small style="color:var(--muted);display:block;font-size:11px;">M&eacute;dia por intervalo</small><strong id="hAvg" class="mono" style="font-size:20px;color:var(--text);">0</strong></div>
-            <div><small style="color:var(--muted);display:block;font-size:11px;">Chamadas roteadas</small><strong id="hCalls" class="mono" style="font-size:20px;color:var(--cyan);">0</strong></div>
+          <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border);">
+            <div><small style="color:var(--muted);display:block;font-size:11px;">Economizado no per&iacute;odo</small><strong id="hTotal" class="mono" style="font-size:19px;color:var(--ok);">0</strong></div>
+            <div><small style="color:var(--muted);display:block;font-size:11px;">IA que mais trabalhou</small><strong id="hTopAi" style="font-size:16px;color:var(--claude);">&mdash;</strong> <small id="hTopAiVal" class="mono" style="color:var(--muted);"></small></div>
+            <div><small style="color:var(--muted);display:block;font-size:11px;">Total movimentado (todas IAs)</small><strong id="hAllAi" class="mono" style="font-size:19px;color:var(--text);">0</strong></div>
+            <div><small style="color:var(--muted);display:block;font-size:11px;">Pico de economia</small><strong id="hPeak" class="mono" style="font-size:19px;color:var(--cyan);">0</strong> <small id="hPeakLbl" style="color:var(--muted);"></small></div>
           </div>
-          <div id="ytChartWrap" style="position:relative;width:100%;min-height:220px;">
-            <div style="color:var(--muted);padding:40px 0;text-align:center;">Carregando curva de economia...</div>
+          <div id="ytSeriesLegend" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
+          <div id="ytChartWrap" style="position:relative;width:100%;min-height:230px;">
+            <div style="color:var(--muted);padding:40px 0;text-align:center;">Carregando consumo por hora...</div>
           </div>
           <div id="ytPinnedBar" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:rgba(217,119,87,0.10);border:1px solid rgba(217,119,87,0.38);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
             <div id="ytPinnedInfo" style="font-size:12.5px;"></div>
@@ -899,27 +999,33 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Fila de Aprova&ccedil;&atilde;o (Modo SUGGEST)</h3>
-              <div class="card-hint">Quando o modo SUGGEST est&aacute; ativo, tarefas que gastam cota aparecem aqui para voc&ecirc; aprovar ou redirecionar.</div>
+              <h3 class="card-title">Fila de Aprova&ccedil;&atilde;o (Modo Aprovar)</h3>
+              <div class="card-hint">Ative o modo <strong>Aprovar</strong> no topo para revisar tarefas pagas aqui antes de consumir cota.</div>
             </div>
           </div>
-          <div id="approvalsBox"><span style="color:var(--muted);font-size:13px;">Nenhuma tarefa aguardando aprova&ccedil;&atilde;o no momento.</span></div>
+          <div id="approvalsBox"><span style="color:var(--muted);font-size:13px;">Nenhuma tarefa aguardando aprova&ccedil;&atilde;o.</span></div>
         </div>
 
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Simulador de Complexidade &amp; Roteamento</h3>
-              <div class="card-hint">Teste qualquer pedido para ver qual IA o TokenPulse escolheria (sem gastar tokens no modo Analisar).</div>
+              <h3 class="card-title">Simulador de Roteamento &mdash; Para que serve?</h3>
+              <div class="card-hint">Teste qualquer pedido antes de rodar nos seus agentes para ver se o TokenPulse manda para <strong>Ollama Gr&aacute;tis</strong>, <strong>DeepSeek</strong> ou <strong>Gemini Pro</strong>, e verifique se o servidor MCP est&aacute; respondendo.</div>
             </div>
           </div>
-          <textarea id="testPrompt" rows="3" placeholder="Ex: Escreva uma descricao de vendas para Mercado Livre de um suporte 3D articulado..."></textarea>
-          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
-            <button class="btn primary" onclick="runTest(true)">Analisar Complexidade (0 tokens)</button>
-            <button class="btn ok" onclick="runTest(false)">Executar Roteamento Real</button>
-            <button class="btn cyan" onclick="testMcp()">Testar Conex&atilde;o MCP</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Crie titulo e tags SEO para anuncio de suporte 3D articulado')">Ex: Tarefa Simples (Ollama)</button>
+            <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Escreva testes unitarios em Python pytest para validar CPF e CEP')">Ex: C&oacute;digo / Testes (DeepSeek)</button>
+            <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Projete a arquitetura completa de um sistema distribuido multi-tenant com failover e auditoria')">Ex: Arquitetura (Pro)</button>
           </div>
-          <pre id="testOutput" class="terminal">// O resultado detalhado da analise aparecera aqui...</pre>
+          <textarea id="testPrompt" rows="3" placeholder="Digite ou escolha um exemplo acima para testar o roteamento real..."></textarea>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn primary" onclick="runTest(true)">Analisar Destino (0 tokens)</button>
+            <button class="btn ok" onclick="runTest(false)">Executar na IA Escolhida</button>
+            <button class="btn cyan" onclick="testMcp()">Testar Servidor MCP</button>
+          </div>
+          <div id="simSummaryCard" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border-strong);"></div>
+          <pre id="testOutput" class="terminal">// Clique em um exemplo acima e em "Analisar Destino (0 tokens)" para ver o roteador em acao...</pre>
         </div>
 
         <div class="grid2">
@@ -1198,8 +1304,33 @@
           </div>
         </div>
       </section>
+      <!-- VIEW 6: ASSISTENTE DE SETUP (INTERNO, SEM FECHAR O APP) -->
+      <section id="view-setup" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Assistente de Setup &amp; Auto-Diagn&oacute;stico</h3>
+              <div class="card-hint">Verifique o ambiente, registre o MCP nos seus agentes e valide todas as integra&ccedil;&otilde;es sem sair do painel.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn primary" onclick="loadSetupDiagnostic(true)">Rodar Auto-Verifica&ccedil;&atilde;o</button>
+              <button class="btn ok" onclick="registerMcpFromSetup(this)">Registrar MCP nos Agentes</button>
+              <button class="btn" onclick="navigateTo('quotas')">Gerenciar Contas &rarr;</button>
+            </div>
+          </div>
+          <div id="setupDiagGrid" class="grid4" style="margin-bottom:14px;">
+            <div class="inset"><small style="color:var(--muted);">Clique em Rodar Auto-Verifica&ccedil;&atilde;o...</small></div>
+          </div>
+          <div id="setupSelfCheckBox" class="inset" style="font-size:12.5px;line-height:1.6;">
+            Carregando diagn&oacute;stico do sistema...
+          </div>
+        </div>
+      </section>
     </main>
   </div>
+
+  <!-- Windows 11 Native Toast -->
+  <div id="toastBar" class="toast-bar"></div>
 
   <!-- Modal Editor de Aparencia & Filtros -->
   <div id="appearanceModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
@@ -1307,19 +1438,49 @@
     let lastCliSnapshot = null;
 
     const MODE_HELP = {
-      AUTO: "Modo AUTO ativo: o TokenPulse escolhe automaticamente o modelo mais economico e seguro para cada tarefa.",
-      SUGGEST: "Modo SUGGEST ativo: tarefas que consomem cota ficam na Fila de Aprovacao aguardando seu clique.",
-      SHADOW: "Modo SHADOW ativo: apenas monitorando e calibrando metricas sem alterar o fluxo das suas IAs."
+      AUTO: "Modo Automático: escolhe sozinho a IA mais econômica (Ollama grátis → DeepSeek → Pro).",
+      SUGGEST: "Modo Aprovar: tarefas pagas entram na Fila de Aprovação do Simulador antes de gastar cota.",
+      SHADOW: "Modo Observar: apenas monitora cotas e consumo sem interferir nas suas IAs."
     };
 
     const VIEW_TITLES = {
-      overview: "Central de Cotas & Inteligencia Local",
-      quotas: "Cotas Detalhadas & Historico de Decisoes",
-      tools: "Simulador de Roteamento & Ferramentas FinOps",
-      ias: "Guia Completo das IAs — CLI, IDE, Cotas & Instalacao",
-      arsenal: "Arsenal de Skills, Ferramentas & Repositorios GitHub",
-      guide: "Hardware Local & Guia Rapido de Uso"
+      overview: "Central de Cotas & Inteligência Local",
+      quotas: "Cotas Detalhadas & Contas Monitoradas",
+      tools: "Simulador de Roteamento & Ações FinOps",
+      ias: "Guia das IAs — CLI, IDE & Cotas",
+      arsenal: "Arsenal de Skills & Ferramentas",
+      guide: "Hardware Local & Guia Rápido",
+      setup: "Assistente de Setup & Auto-Diagnóstico"
     };
+
+    let _toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toastBar");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = "flex";
+      if (_toastTimer) clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    async function syncEverything(btn) {
+      const old = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Sincronizando..."; }
+      try {
+        await Promise.all([
+          refreshCliMonitor(true),
+          refreshAll(),
+          loadSavingsHistory(currentHistPeriod),
+          loadManagedAccounts(),
+        ]);
+        const now = new Date().toLocaleTimeString("pt-BR");
+        showToast("Sincronizado às " + now + " — cotas e gráfico atualizados.");
+      } catch (e) {
+        showToast("Erro ao sincronizar: " + String(e));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+      }
+    }
 
     function switchView(name, btn) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -1784,6 +1945,15 @@
         `;
 
         document.getElementById("cliAccountsGrid").innerHTML = agyCards + clCard + cxCard + ocCard + addSlotCard;
+        // Update labeled AI Dock status dots in sidebar
+        const setDot = (id, on) => { const d = document.getElementById(id); if (d) d.classList.toggle("on", Boolean(on)); };
+        const agyList = m.antigravity_accounts || [];
+        setDot("dotAgy", agyList.some(a => a.quota_ok || a.logged_in));
+        setDot("dotClaude", cl.installed || cl.total_sessions > 0);
+        setDot("dotCodex", cx.quota_ok || cx.installed);
+        setDot("dotOpenCode", oc.installed);
+        setDot("dotOllama", (m.active_windows || []).some(w => (w.process || "").toLowerCase() === "ollama.exe"));
+        setDot("dotNlm", (m.notebooklm || {}).installed);
         loadManagedAccounts();
 
         const wins = m.active_windows || [];
@@ -1861,8 +2031,60 @@
     }
 
     async function setMode(mode) {
-      await fetch("/v1/mode", { method: "POST", headers, body: JSON.stringify({ mode }) });
-      refreshAll();
+      ["AUTO", "SUGGEST", "SHADOW"].forEach(m => {
+        const el = document.getElementById("m" + m);
+        if (el) el.classList.toggle("active", m === mode);
+      });
+      const exp = document.getElementById("modeExplanation");
+      if (exp) exp.textContent = MODE_HELP[mode] || "";
+      const resp = await fetch("/v1/mode", { method: "POST", headers, body: JSON.stringify({ mode }) });
+      if (!resp.ok) {
+        showToast("Erro ao alterar modo: " + resp.statusText);
+        return;
+      }
+      await refreshAll();
+      const names = { AUTO: "Automático", SUGGEST: "Aprovar", SHADOW: "Observar" };
+      showToast("Modo alterado para: " + (names[mode] || mode));
+    }
+
+    function fillSimPrompt(text) {
+      const el = document.getElementById("testPrompt");
+      if (el) { el.value = text; el.focus(); }
+    }
+
+    const TIER_NAMES = {
+      0: "Tier 0 — Cache Local (0 tokens)",
+      1: "Tier 1 — Ollama Local (100% Grátis)",
+      2: "Tier 2 — DeepSeek / OpenCode (Econômico)",
+      3: "Tier 3 — Gemini Flash (Equilibrado)",
+      4: "Tier 4 — Gemini Pro / Claude (Alta Complexidade)",
+    };
+
+    function renderSimSummary(data) {
+      const card = document.getElementById("simSummaryCard");
+      if (!card || !data) return;
+      if (data.classification) {
+        const c = data.classification;
+        const tierLabel = TIER_NAMES[c.tier] || ("Tier " + c.tier);
+        const conf = Math.round((c.confidence || 0) * 100);
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <strong style="color:var(--claude);font-size:13.5px;">Destino Escolhido: ${esc(tierLabel)}</strong>
+            <span class="tag ok">Confian&ccedil;a: ${conf}%</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-soft);">${esc(c.reason || "Classificação concluída.")}</div>
+        `;
+        card.style.display = "block";
+      } else if (data.server) {
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="color:var(--ok);font-size:13.5px;">Servidor MCP "${esc(data.server)}" Online</strong>
+            <span class="tag ok">${data.tools_count || 0} ferramentas prontas</span>
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--text-soft);margin-top:6px;">${(data.tools || []).map(esc).join(" &bull; ")}</div>
+        `;
+        card.style.display = "block";
+      }
     }
 
     async function resolveApp(id, action, overrideTier) {
@@ -1877,12 +2099,15 @@
 
     async function runTest(dryRun) {
       const prompt = document.getElementById("testPrompt").value.trim();
-      if (!prompt) return;
-      document.getElementById("testOutput").textContent = "// Processando...";
+      if (!prompt) { showToast("Digite um pedido ou escolha um exemplo acima."); return; }
+      document.getElementById("testOutput").textContent = "// Analisando pedido...";
       const url = dryRun ? "/v1/suggest" : "/v1/route";
       const resp = await fetch(url, { method: "POST", headers, body: JSON.stringify({ prompt, dry_run: dryRun }) });
-      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+      const data = await resp.json();
+      renderSimSummary(data);
+      document.getElementById("testOutput").textContent = JSON.stringify(data, null, 2);
       refreshAll();
+      loadSavingsHistory(currentHistPeriod);
     }
 
     async function resumePipe(runId) {
@@ -1892,7 +2117,56 @@
 
     async function testMcp() {
       const resp = await fetch("/v1/mcp/test", { method: "POST", headers });
-      document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
+      const data = await resp.json();
+      renderSimSummary(data);
+      document.getElementById("testOutput").textContent = JSON.stringify(data, null, 2);
+      showToast(data.ok ? "Servidor MCP respondendo normalmente!" : "Falha ao testar MCP.");
+    }
+
+    async function loadSetupDiagnostic(showNotice = false) {
+      const grid = document.getElementById("setupDiagGrid");
+      const box = document.getElementById("setupSelfCheckBox");
+      if (!grid || !box) return;
+      try {
+        const [hwResp, scResp] = await Promise.all([
+          fetch("/v1/system/hardware", { headers }),
+          fetch("/setup/self-check", { headers }),
+        ]);
+        const hw = await hwResp.json();
+        const sc = await scResp.json();
+        const nlm = (lastCliSnapshot || {}).notebooklm || {};
+        grid.innerHTML = `
+          <div class="inset"><small style="color:var(--muted);">Servidor Local</small><div class="mono" style="font-size:15px;font-weight:700;color:var(--ok);margin-top:4px;">Online (:{{ port }})</div><small style="color:var(--muted);">SQLite WAL + API</small></div>
+          <div class="inset"><small style="color:var(--muted);">Ollama Local</small><div class="mono" style="font-size:15px;font-weight:700;color:${hw.ollama_running ? "var(--ok)" : "var(--warn)"};margin-top:4px;">${hw.ollama_running ? "Rodando" : "Parado"}</div><small style="color:var(--muted);">${esc(hw.current_tier1_model || "qwen2.5:3b")}</small></div>
+          <div class="inset"><small style="color:var(--muted);">GPU / RAM</small><div class="mono" style="font-size:14px;font-weight:700;color:var(--cyan);margin-top:4px;">${hw.vram_gb || 0} GB VRAM</div><small style="color:var(--muted);">${hw.ram_gb || "?"} GB RAM</small></div>
+          <div class="inset"><small style="color:var(--muted);">NotebookLM MCP</small><div class="mono" style="font-size:15px;font-weight:700;color:${nlm.installed ? "var(--ok)" : "var(--warn)"};margin-top:4px;">${nlm.installed ? "Instalado" : "Opcional"}</div><small style="color:var(--muted);">${nlm.authenticated ? "Autenticado" : "Pronto para nlm login"}</small></div>
+        `;
+        const checks = sc.checks || sc;
+        const rows = Object.entries(checks).map(([k, v]) => {
+          const ok = v === true || (typeof v === "object" && v && v.ok);
+          const val = typeof v === "object" ? JSON.stringify(v) : String(v);
+          return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span><strong>${esc(k)}</strong></span><span class="mono" style="color:${ok ? "var(--ok)" : "var(--text-soft)"};">${esc(val)}</span></div>`;
+        }).join("");
+        box.innerHTML = `<div style="font-weight:600;margin-bottom:8px;color:var(--claude);">Resultado da Auto-Verificação do Ambiente</div>${rows || "Sistema operacional."}`;
+        if (showNotice) showToast("Auto-verificação concluída!");
+      } catch (e) {
+        box.textContent = "Erro ao executar diagnóstico: " + String(e);
+      }
+    }
+
+    async function registerMcpFromSetup(btn) {
+      const old = btn.textContent;
+      btn.disabled = true; btn.textContent = "Registrando...";
+      try {
+        const resp = await fetch("/v1/mcp/register", { method: "POST", headers });
+        const data = await resp.json();
+        showToast(data.ok !== false ? "MCP registrado nos agentes com sucesso!" : "Erro ao registrar MCP.");
+        loadSetupDiagnostic(false);
+      } catch (e) {
+        showToast("Erro ao registrar MCP: " + String(e));
+      } finally {
+        btn.disabled = false; btn.textContent = old;
+      }
     }
 
     async function runDiet() {
@@ -2042,35 +2316,78 @@
       return String(n);
     }
 
-    function pinChartPoint(best) {
+    const hiddenSeries = new Set();
+
+    function toggleChartSeries(id) {
+      if (hiddenSeries.has(id)) hiddenSeries.delete(id);
+      else hiddenSeries.add(id);
+      if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
+    }
+
+    function pinChartPoint(best, seriesList) {
       const bar = document.getElementById("ytPinnedBar");
       const info = document.getElementById("ytPinnedInfo");
       if (!bar || !info) return;
-      info.innerHTML = `<strong style="color:var(--claude);">${esc(best.full_label)}</strong> &mdash; <span class="mono" style="color:var(--ok);font-weight:700;">${best.saved.toLocaleString("pt-BR")} tokens poupados</span> em <strong>${best.calls}</strong> chamada(s) roteada(s).`;
+      const items = (seriesList || [])
+        .filter(s => !hiddenSeries.has(s.id) && (best.by_ai?.[s.id] || 0) > 0)
+        .map(s => `<span style="color:${s.color};font-weight:700;">${esc(s.label)}: ${fmtShortNum(best.by_ai[s.id])}</span>`)
+        .join(" &bull; ");
+      info.innerHTML = `<strong style="color:#fff;">${esc(best.full_label)}</strong> &mdash; ${items || '<span style="color:var(--muted);">Sem atividade registrada nesta hora</span>'}`;
       bar.style.display = "flex";
     }
 
     function renderYtHistoryChart(data) {
       lastHistoryData = data;
-      document.getElementById("hTotal").textContent = (data.total_saved || 0).toLocaleString("pt-BR") + " tok";
-      document.getElementById("hPeak").textContent = (data.peak_value || 0).toLocaleString("pt-BR");
+      document.getElementById("hTotal").textContent = fmtShortNum(data.total_saved || 0) + " tok";
+      document.getElementById("hPeak").textContent = fmtShortNum(data.peak_value || 0);
       document.getElementById("hPeakLbl").textContent = data.peak_label && data.peak_label !== "—" ? ("(" + data.peak_label + ")") : "";
-      document.getElementById("hAvg").textContent = (data.avg_value || 0).toLocaleString("pt-BR");
-      document.getElementById("hCalls").textContent = (data.total_calls || 0).toLocaleString("pt-BR");
+      const allAiEl = document.getElementById("hAllAi");
+      if (allAiEl) allAiEl.textContent = fmtShortNum(data.total_all_ai_tokens || 0) + " tok";
+      const topAiEl = document.getElementById("hTopAi");
+      const topValEl = document.getElementById("hTopAiVal");
+      if (topAiEl) {
+        if (data.top_ai) {
+          topAiEl.textContent = data.top_ai.label;
+          topAiEl.style.color = data.top_ai.color || "var(--claude)";
+          if (topValEl) topValEl.textContent = "(" + fmtShortNum(data.top_ai.total_tokens) + " tok)";
+        } else {
+          topAiEl.textContent = "Sem uso ainda";
+          if (topValEl) topValEl.textContent = "";
+        }
+      }
 
       const pts = data.points || [];
       if (!pts.length) return;
-      const W = 980, H = 220, padL = 52, padR = 18, padT = 18, padB = 34;
-      const plotW = W - padL - padR, plotH = H - padT - padB;
-      const maxVal = Math.max(100, ...pts.map(p => p.saved));
-      const niceMax = Math.ceil(maxVal / 100) * 100;
-      const accent = getComputedStyle(document.body).getPropertyValue("--claude").trim() || "#d97757";
+      const series = (data.series && data.series.length) ? data.series : [{
+        id: "local_saved",
+        label: "Economia Local",
+        color: "#d97757",
+        total_tokens: data.total_saved || 0,
+        values: pts.map(p => p.saved || 0),
+      }];
 
-      const coords = pts.map((p, i) => {
-        const x = padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
-        const y = padT + plotH - (p.saved / niceMax) * plotH;
-        return { x, y, ...p };
-      });
+      // Interactive clickable legend chips
+      const leg = document.getElementById("ytSeriesLegend");
+      if (leg) {
+        leg.innerHTML = series.map(s => {
+          const isOff = hiddenSeries.has(s.id);
+          return `<button class="legend-chip ${isOff ? "off" : ""}" onclick="toggleChartSeries('${esc(s.id)}')" title="Clique para mostrar/ocultar ${esc(s.label)}">
+            <span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;"></span>
+            <span>${esc(s.label)}</span>
+            <strong class="mono" style="color:${s.color};">${fmtShortNum(s.total_tokens || 0)}</strong>
+          </button>`;
+        }).join("");
+      }
+
+      const visibleSeries = series.filter(s => !hiddenSeries.has(s.id));
+      const W = 980, H = 230, padL = 56, padR = 18, padT = 18, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const allVals = visibleSeries.flatMap(s => s.values || []);
+      const maxVal = Math.max(100, ...allVals);
+      const niceMax = Math.ceil(maxVal / 100) * 100;
+
+      const xAt = i => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+      const yAt = v => padT + plotH - (v / niceMax) * plotH;
 
       const gridLines = [0, 0.33, 0.66, 1].map(f => {
         const y = padT + plotH - f * plotH;
@@ -2081,91 +2398,100 @@
         `;
       }).join("");
 
-      const stepLbl = Math.max(1, Math.ceil(coords.length / 8));
-      const xLabels = coords.filter((_, i) => i % stepLbl === 0 || i === coords.length - 1).map(c =>
-        `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#9c8f7e" font-size="11" font-family="Cascadia Code, monospace">${esc(c.label)}</text>`
-      ).join("");
+      const stepLbl = Math.max(1, Math.ceil(pts.length / 8));
+      const xLabels = pts.map((p, i) => ({ x: xAt(i), label: p.label, i }))
+        .filter(c => c.i % stepLbl === 0 || c.i === pts.length - 1)
+        .map(c => `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#9c8f7e" font-size="11" font-family="Cascadia Code, monospace">${esc(c.label)}</text>`)
+        .join("");
 
       let seriesMarkup = "";
       if (currentChartStyle === "bars") {
-        const bw = Math.max(8, Math.min(34, (plotW / Math.max(1, coords.length)) * 0.62));
-        seriesMarkup = coords.map(c => {
-          const bh = Math.max(c.saved > 0 ? 4 : 1, (padT + plotH) - c.y);
-          const bx = c.x - bw / 2;
-          return `<rect x="${bx.toFixed(1)}" y="${((padT + plotH) - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${accent}" fill-opacity="${c.saved > 0 ? '0.82' : '0.18'}" />`;
-        }).join("");
+        const nSer = Math.max(1, visibleSeries.length);
+        const slotW = plotW / Math.max(1, pts.length);
+        const bw = Math.max(3, Math.min(14, (slotW * 0.72) / nSer));
+        visibleSeries.forEach((s, si) => {
+          const offset = (si - (nSer - 1) / 2) * (bw + 1.5);
+          (s.values || []).forEach((v, i) => {
+            if (v <= 0) return;
+            const y = yAt(v);
+            const bh = Math.max(3, (padT + plotH) - y);
+            seriesMarkup += `<rect x="${(xAt(i) + offset - bw / 2).toFixed(1)}" y="${((padT + plotH) - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${s.color}" fill-opacity="0.86" />`;
+          });
+        });
       } else {
-        let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
-        for (let i = 0; i < coords.length - 1; i++) {
-          const p0 = coords[Math.max(0, i - 1)];
-          const p1 = coords[i];
-          const p2 = coords[i + 1];
-          const p3 = coords[Math.min(coords.length - 1, i + 2)];
-          const cp1x = p1.x + (p2.x - p0.x) / 6;
-          const cp1y = Math.max(padT, Math.min(padT + plotH, p1.y + (p2.y - p0.y) / 6));
-          const cp2x = p2.x - (p3.x - p1.x) / 6;
-          const cp2y = Math.max(padT, Math.min(padT + plotH, p2.y - (p3.y - p1.y) / 6));
-          lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-        }
-        const areaD = lineD + ` L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-        const dots = coords.filter(c => c.saved > 0).map(c =>
-          `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${accent}" stroke="#151311" stroke-width="1.5" />`
-        ).join("");
-        seriesMarkup = `<path d="${areaD}" fill="url(#ytAreaGrad)" /><path d="${lineD}" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" />${dots}`;
+        visibleSeries.forEach(s => {
+          const vals = s.values || [];
+          if (!vals.some(v => v > 0)) return;
+          const coords = vals.map((v, i) => ({ x: xAt(i), y: yAt(v), v }));
+          let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+          for (let i = 0; i < coords.length - 1; i++) {
+            const p0 = coords[Math.max(0, i - 1)];
+            const p1 = coords[i];
+            const p2 = coords[i + 1];
+            const p3 = coords[Math.min(coords.length - 1, i + 2)];
+            const cp1x = p1.x + (p2.x - p0.x) / 6;
+            const cp1y = Math.max(padT, Math.min(padT + plotH, p1.y + (p2.y - p0.y) / 6));
+            const cp2x = p2.x - (p3.x - p1.x) / 6;
+            const cp2y = Math.max(padT, Math.min(padT + plotH, p2.y - (p3.y - p1.y) / 6));
+            lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+          }
+          const areaD = lineD + ` L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+          const dots = coords.filter(c => c.v > 0).map(c =>
+            `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="${s.color}" stroke="#151311" stroke-width="1.3" />`
+          ).join("");
+          seriesMarkup += `<path d="${areaD}" fill="${s.color}" fill-opacity="0.09" /><path d="${lineD}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" />${dots}`;
+        });
       }
 
       const wrap = document.getElementById("ytChartWrap");
       wrap.innerHTML = `
         <svg id="ytSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible;">
-          <defs>
-            <linearGradient id="ytAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${accent}" stop-opacity="0.42" />
-              <stop offset="100%" stop-color="${accent}" stop-opacity="0.01" />
-            </linearGradient>
-          </defs>
           ${gridLines}
           ${seriesMarkup}
           ${xLabels}
-          <line id="ytCross" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(239,231,218,0.35)" stroke-dasharray="3 3" style="display:none;" />
-          <circle id="ytDot" cx="0" cy="0" r="6" fill="#f3ece1" stroke="${accent}" stroke-width="2.5" style="display:none;" />
+          <line id="ytCross" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(239,231,218,0.38)" stroke-dasharray="3 3" style="display:none;" />
           <rect id="ytHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:pointer;" />
         </svg>
-        <div id="ytTip" style="display:none;position:absolute;top:10px;pointer-events:none;background:rgba(21,18,16,0.95);border:1px solid rgba(217,119,87,0.5);border-radius:10px;padding:8px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.45);z-index:5;"></div>
+        <div id="ytTip" style="display:none;position:absolute;top:10px;pointer-events:none;background:rgba(21,18,16,0.96);border:1px solid rgba(217,119,87,0.5);border-radius:10px;padding:9px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.48);z-index:5;min-width:190px;"></div>
       `;
 
       const hit = document.getElementById("ytHit");
       const svg = document.getElementById("ytSvg");
       const cross = document.getElementById("ytCross");
-      const dot = document.getElementById("ytDot");
       const tip = document.getElementById("ytTip");
 
-      function findNearest(clientX) {
+      function findNearestIdx(clientX) {
         const rect = svg.getBoundingClientRect();
         const relX = ((clientX - rect.left) / rect.width) * W;
-        let best = coords[0], minD = 1e9;
-        for (const c of coords) {
-          const d = Math.abs(c.x - relX);
-          if (d < minD) { minD = d; best = c; }
+        let bestIdx = 0, minD = 1e9;
+        for (let i = 0; i < pts.length; i++) {
+          const d = Math.abs(xAt(i) - relX);
+          if (d < minD) { minD = d; bestIdx = i; }
         }
-        return best;
+        return bestIdx;
       }
 
       hit.addEventListener("mousemove", e => {
-        const best = findNearest(e.clientX);
-        cross.setAttribute("x1", best.x); cross.setAttribute("x2", best.x); cross.style.display = "block";
-        dot.setAttribute("cx", best.x); dot.setAttribute("cy", best.y); dot.style.display = "block";
+        const idx = findNearestIdx(e.clientX);
+        const pt = pts[idx];
+        const cx = xAt(idx);
+        cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.style.display = "block";
         tip.style.display = "block";
-        const pctLeft = (best.x / W) * 100;
-        tip.style.left = pctLeft > 65 ? "auto" : `calc(${pctLeft}% + 14px)`;
-        tip.style.right = pctLeft > 65 ? `calc(${100 - pctLeft}% + 14px)` : "auto";
-        tip.innerHTML = `<div class="mono" style="color:var(--muted);margin-bottom:3px;">${esc(best.full_label)}</div><div class="mono" style="color:var(--claude);font-weight:700;font-size:14px;">${best.saved.toLocaleString("pt-BR")} tokens poupados</div><div style="color:var(--text-soft);font-size:11.5px;">${best.calls} chamada(s) &bull; Clique para fixar</div>`;
+        const pctLeft = (cx / W) * 100;
+        tip.style.left = pctLeft > 62 ? "auto" : `calc(${pctLeft}% + 14px)`;
+        tip.style.right = pctLeft > 62 ? `calc(${100 - pctLeft}% + 14px)` : "auto";
+        const rows = visibleSeries.map(s => {
+          const v = (s.values && s.values[idx]) || 0;
+          return `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:2px;"><span style="color:${s.color};">${esc(s.label)}</span><strong class="mono">${fmtShortNum(v)}</strong></div>`;
+        }).join("");
+        tip.innerHTML = `<div class="mono" style="color:var(--muted);margin-bottom:4px;border-bottom:1px solid var(--border);padding-bottom:3px;">${esc(pt.full_label)}</div>${rows}<div style="color:var(--muted);font-size:10.5px;margin-top:5px;">Clique para fixar detalhes</div>`;
       });
       hit.addEventListener("click", e => {
-        const best = findNearest(e.clientX);
-        pinChartPoint(best);
+        const idx = findNearestIdx(e.clientX);
+        pinChartPoint(pts[idx], series);
       });
       hit.addEventListener("mouseleave", () => {
-        cross.style.display = "none"; dot.style.display = "none"; tip.style.display = "none";
+        cross.style.display = "none"; tip.style.display = "none";
       });
     }
 

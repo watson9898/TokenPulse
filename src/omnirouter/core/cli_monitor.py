@@ -911,7 +911,6 @@ def collect_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
     """Coleta cotas oficiais com cache stale-while-revalidate (<5ms warm, paralelo no refresh)."""
     global _SNAPSHOT_CACHE, _SNAPSHOT_REFRESHING
     now_mono = time.monotonic()
-
     if not force_refresh:
         with _SNAPSHOT_LOCK:
             cached = _SNAPSHOT_CACHE
@@ -940,3 +939,176 @@ def collect_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
     with _SNAPSHOT_LOCK:
         _SNAPSHOT_CACHE = (time.monotonic(), fresh)
     return fresh
+
+
+def collect_multi_ai_activity_history(period: str = "day") -> dict[str, Any]:
+    """Coleta historico real por hora (day=24h) ou dia (week=7d, month=30d) para cada IA instalada."""
+    now_local = datetime.now().astimezone()
+    if period == "month":
+        num_buckets = 30
+        start_local = (now_local - timedelta(days=num_buckets - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        keys = [(start_local + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(num_buckets)]
+        key_fmt = "%Y-%m-%d"
+    elif period == "week":
+        num_buckets = 7
+        start_local = (now_local - timedelta(days=num_buckets - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        keys = [(start_local + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(num_buckets)]
+        key_fmt = "%Y-%m-%d"
+    else:
+        period = "day"
+        num_buckets = 24
+        start_local = (now_local - timedelta(hours=num_buckets - 1)).replace(minute=0, second=0, microsecond=0)
+        keys = [(start_local + timedelta(hours=i)).strftime("%Y-%m-%d %H") for i in range(num_buckets)]
+        key_fmt = "%Y-%m-%d %H"
+
+    start_ts = start_local.timestamp()
+    key_set = set(keys)
+    ai_ids = ("antigravity", "claude_code", "codex", "opencode")
+    tok_buckets: dict[str, dict[str, int]] = {ai: {k: 0 for k in keys} for ai in ai_ids}
+    evt_buckets: dict[str, dict[str, int]] = {ai: {k: 0 for k in keys} for ai in ai_ids}
+
+    def _add(ai: str, ts_sec: float, tokens: int) -> None:
+        if ts_sec < start_ts:
+            return
+        try:
+            bkey = datetime.fromtimestamp(ts_sec).astimezone().strftime(key_fmt)
+        except Exception:
+            return
+        if bkey in key_set:
+            tok_buckets[ai][bkey] += max(0, int(tokens))
+            evt_buckets[ai][bkey] += 1
+
+    home = _resolve_real_home()
+
+    # 1. Antigravity (all discovered profiles)
+    brain_dirs: list[Path] = [home / ".gemini" / "antigravity-cli" / "brain"]
+    agy_profs = home / ".agy-profiles"
+    if agy_profs.exists():
+        for child in agy_profs.iterdir():
+            if child.is_dir():
+                brain_dirs.append(child / ".gemini" / "antigravity-cli" / "brain")
+    for extra in (home / "agy-conta2" / ".gemini" / "antigravity-cli" / "brain",):
+        if extra.exists():
+            brain_dirs.append(extra)
+
+    seen_files: set[str] = set()
+    for bdir in brain_dirs:
+        if not bdir.exists():
+            continue
+        for conv in bdir.iterdir():
+            if not conv.is_dir():
+                continue
+            tfile = conv / ".system_generated" / "logs" / "transcript.jsonl"
+            if not tfile.exists():
+                continue
+            rpath = str(tfile.resolve()).lower()
+            if rpath in seen_files:
+                continue
+            seen_files.add(rpath)
+            try:
+                if tfile.stat().st_mtime < start_ts:
+                    continue
+                with tfile.open("r", encoding="utf-8", errors="ignore") as fh:
+                    for line in fh:
+                        if not line.strip():
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        ts = _parse_iso_ts(obj.get("timestamp") or obj.get("created_at") or obj.get("time"))
+                        if ts is None:
+                            continue
+                        est_tok = max(80, len(line) // 4)
+                        _add("antigravity", ts, est_tok)
+            except Exception:
+                continue
+
+    # 2. Claude Code (~/.claude/projects/**/*.jsonl)
+    claude_proj = home / ".claude" / "projects"
+    if claude_proj.exists():
+        for jf in claude_proj.rglob("*.jsonl"):
+            try:
+                if jf.stat().st_mtime < start_ts:
+                    continue
+                with jf.open("r", encoding="utf-8", errors="ignore") as fh:
+                    for line in fh:
+                        if not line.strip():
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        ts = _parse_iso_ts(obj.get("timestamp"))
+                        if ts is None:
+                            continue
+                        usage = (obj.get("message") or {}).get("usage") if isinstance(obj.get("message"), dict) else None
+                        if isinstance(usage, dict):
+                            tok = int(usage.get("input_tokens") or 0) + int(usage.get("output_tokens") or 0)
+                        else:
+                            tok = max(60, len(line) // 4)
+                        _add("claude_code", ts, tok)
+            except Exception:
+                continue
+
+    # 3. OpenAI Codex (~/.codex/sessions/**/*.jsonl)
+    codex_sess = home / ".codex" / "sessions"
+    if codex_sess.exists():
+        for jf in codex_sess.rglob("*.jsonl"):
+            try:
+                if jf.stat().st_mtime < start_ts:
+                    continue
+                with jf.open("r", encoding="utf-8", errors="ignore") as fh:
+                    for line in fh:
+                        if not line.strip():
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        ts = _parse_iso_ts(obj.get("timestamp"))
+                        if ts is None:
+                            continue
+                        payload = obj.get("payload") if isinstance(obj.get("payload"), dict) else {}
+                        info = payload.get("info") if isinstance(payload.get("info"), dict) else {}
+                        last_u = info.get("last_token_usage") if isinstance(info.get("last_token_usage"), dict) else {}
+                        tok = int(last_u.get("total_tokens") or 0)
+                        if tok <= 0 and obj.get("type") in ("response_item", "event_msg"):
+                            tok = max(60, len(line) // 4)
+                        if tok > 0:
+                            _add("codex", ts, tok)
+            except Exception:
+                continue
+
+    # 4. OpenCode / DeepSeek (opencode.db)
+    oc_db = home / ".local" / "share" / "opencode" / "opencode.db"
+    if oc_db.exists():
+        try:
+            conn = sqlite3.connect(f"file:{oc_db}?mode=ro", uri=True, timeout=2.0)
+            try:
+                cur = conn.execute(
+                    "SELECT time_created, data FROM message WHERE time_created >= ?",
+                    (int(start_ts * 1000),),
+                )
+                for tc, raw_data in cur.fetchall():
+                    ts_sec = float(tc) / 1000.0 if tc and tc > 1e11 else float(tc or 0)
+                    tok = 150
+                    if raw_data:
+                        try:
+                            d = json.loads(raw_data)
+                            t_obj = d.get("tokens") or {}
+                            if isinstance(t_obj, dict):
+                                tok = int(t_obj.get("input") or 0) + int(t_obj.get("output") or 0) or 150
+                        except Exception:
+                            pass
+                    _add("opencode", ts_sec, tok)
+            finally:
+                conn.close()
+        except Exception:
+            pass
+
+    return {
+        "keys": keys,
+        "tokens": tok_buckets,
+        "events": evt_buckets,
+    }

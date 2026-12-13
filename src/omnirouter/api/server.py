@@ -182,8 +182,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.11",
-        version="2.11.0",
+        title="TokenPulse v2.12",
+        version="2.12.0",
         description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
         lifespan=lifespan,
     )
@@ -401,7 +401,70 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     async def api_finops_history(
         period: str = "day", _auth: None = Depends(require_auth)
     ) -> dict[str, Any]:
-        return await state["repo"].get_savings_history(period=period)
+        from omnirouter.core.cli_monitor import collect_multi_ai_activity_history
+
+        base = await state["repo"].get_savings_history(period=period)
+        multi = await asyncio.to_thread(collect_multi_ai_activity_history, period)
+
+        keys: list[str] = multi.get("keys") or []
+        tok_map: dict[str, dict[str, int]] = multi.get("tokens") or {}
+        evt_map: dict[str, dict[str, int]] = multi.get("events") or {}
+
+        pts = base.get("points") or []
+        local_vals = [int(p.get("saved", 0)) for p in pts]
+        local_evts = [int(p.get("calls", 0)) for p in pts]
+
+        series_meta = [
+            ("antigravity", "Antigravity (Gemini)", "#60a5fa"),
+            ("claude_code", "Claude Code", "#d97757"),
+            ("codex", "OpenAI Codex", "#34d399"),
+            ("opencode", "OpenCode / DeepSeek", "#c084fc"),
+            ("local_saved", "Economia Local (Ollama/Cache)", "#f59e0b"),
+        ]
+
+        series: list[dict[str, Any]] = []
+        for sid, slabel, scolor in series_meta:
+            if sid == "local_saved":
+                vals = local_vals[:len(pts)]
+                evts = local_evts[:len(pts)]
+            else:
+                sb = tok_map.get(sid) or {}
+                eb = evt_map.get(sid) or {}
+                vals = [int(sb.get(k, 0)) for k in keys][:len(pts)]
+                evts = [int(eb.get(k, 0)) for k in keys][:len(pts)]
+                if len(vals) < len(pts):
+                    vals.extend([0] * (len(pts) - len(vals)))
+                    evts.extend([0] * (len(pts) - len(evts)))
+            series.append({
+                "id": sid,
+                "label": slabel,
+                "color": scolor,
+                "total_tokens": sum(vals),
+                "total_events": sum(evts),
+                "values": vals,
+                "events": evts,
+            })
+
+        for idx, pt in enumerate(pts):
+            pt["by_ai"] = {s["id"]: s["values"][idx] for s in series}
+            pt["total_activity"] = sum(s["values"][idx] for s in series)
+
+        active_series = [s for s in series if s["total_tokens"] > 0]
+        top_ai = max(active_series, key=lambda s: s["total_tokens"]) if active_series else None
+        base["series"] = series
+        base["total_all_ai_tokens"] = sum(s["total_tokens"] for s in series)
+        base["top_ai"] = (
+            {
+                "id": top_ai["id"],
+                "label": top_ai["label"],
+                "color": top_ai["color"],
+                "total_tokens": top_ai["total_tokens"],
+                "total_events": top_ai["total_events"],
+            }
+            if top_ai
+            else None
+        )
+        return base
 
     @app.get("/v1/system/hardware")
     async def api_system_hardware(_auth: None = Depends(require_auth)) -> dict[str, Any]:

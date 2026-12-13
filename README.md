@@ -2,7 +2,7 @@
   <img src="assets/central_ia.png" alt="TokenPulse" width="110" />
 </p>
 
-<h1 align="center">TokenPulse v2.11</h1>
+<h1 align="center">TokenPulse v2.12</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/pytest-18%20passed-76C494" alt="pytest 18 passed" />
@@ -35,7 +35,7 @@
   - **Tier 1**: Ollama Local gratis (`qwen2.5:3b`) para SEO, textos em lote e resumo de logs
   - **Tier 2**: DeepSeek / OpenCode para codigo rotineiro e testes
   - **Tier 3/4**: Gemini Pro / Claude reservados para planejamento e revisao cirurgica
-- **Navegacao 100% Clicavel, Grafico Interativo & Editor de Aparencia (`v2.11`)**: grafico de economia com alternancia **Curva / Barras** e clique para fixar detalhes, todos os cards/graficos clicaveis para navegacao direta, editor de **Aparencia & Filtros** (paletas, densidade compacta), busca em tempo real no Arsenal e edicao inline de contas (apelido, limites e status ativa/pausada).
+- **Visual Nativo Windows 11 + Grafico Multi-IA por Hora + Modos em Portugues (`v2.12`)**: grafico real por hora com **1 linha por IA** (Antigravity, Claude Code, Codex, OpenCode e Economia Local) + legenda clicavel e destaque de qual IA mais trabalhou; modos traduzidos (**Automático / Aprovar / Observar**); **Assistente de Setup** integrado como aba interna (sem fechar a janela); barra lateral com **icones + nomes das 6 IAs** e status ao vivo; e **Simulador** com exemplos 1-clique e resumo visual claro.
 - **Integracao NotebookLM (Gemini Notebook) MCP + CLI (`v2.10`)**: RAG pesado com citacoes sem estourar janela de contexto, Deep Research (Web + Google Drive), consultas cruzadas e geracao de Audio/Video Overviews, Slides, Infograficos (`16:9`/`9:16`/`1:1`), Mind Maps, Quizzes, Flashcards e Sites HTML interativos em `pt-BR`.
 - **Arsenal & Skills Integrado**: curadoria de 26 ferramentas/skills/repositorios (Economia, Engenharia 3D, Criacao de Conteudo/Video, Softwares/Web, Apps/APKs Android e Produtividade) com botao **Copiar Comando** em 1 clique.
 - **Icone Dinamico na Bandeja do Windows 11**: muda de cor conforme a saude das cotas e abre o painel sem janelas pretas.
