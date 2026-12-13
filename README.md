@@ -50,7 +50,8 @@ Este projeto e totalmente **gratuito e completo** — nenhuma funcionalidade e b
 Se o **TokenPulse** ajudou voce a economizar tokens ou melhorar sua produtividade:
 
 - Deixe uma **estrela (`Star`)** no repositorio para ajudar mais pessoas a encontrarem o projeto.
-- Apoie o desenvolvimento voluntariamente ou entre em contato para projetos e consultorias: **`watsonlopes98@gmail.com`**
+- **Apoie via Pix (chave aleatória):** `7caa83be-6bbf-4b56-a0cc-1dab62247576`
+- **Contato para projetos e consultorias:** `watsonlopes98@gmail.com`
 - Conheca tambem os **outros aplicativos e jogos 100% sem anuncios** disponiveis no meu perfil: [github.com/watson9898](https://github.com/watson9898?tab=repositories)
 
 ## Sobre o Autor
