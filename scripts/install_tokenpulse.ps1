@@ -1,12 +1,15 @@
 ﻿$ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $IconPath    = Join-Path $ProjectRoot "assets\tokenpulse.ico"
+$HubIconPath = Join-Path $ProjectRoot "assets\central_ia.ico"
+if (-not (Test-Path $HubIconPath)) { $HubIconPath = $IconPath }
 $VbsLauncher = Join-Path $ProjectRoot "scripts\launch_tokenpulse.vbs"
+$HubPs1      = Join-Path $ProjectRoot "scripts\smart_ai_hub.ps1"
 $PywExe      = Join-Path $ProjectRoot ".venv\Scripts\pythonw.exe"
 $PyExe       = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
 $UninstallPs = Join-Path $ProjectRoot "scripts\uninstall_tokenpulse.ps1"
 
-Write-Host "[TokenPulse] Instalando a partir de: $ProjectRoot" -ForegroundColor Cyan
+Write-Host "[TokenPulse] Instalando v2.3.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
 
 # 1. Garante ambiente virtual e dependencias
 if (-not (Test-Path $PywExe)) {
@@ -21,22 +24,110 @@ if (-not (Test-Path $PywExe)) {
     Pop-Location
 }
 
-# 2. Cria/atualiza atalhos com icone
+# 2. Configura tema calmo futurista ("TokenPulse Calm") no Windows Terminal (se instalado)
+$wtSettingsCandidates = @(
+    (Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"),
+    (Join-Path $env:USERPROFILE "Tools\Terminais\Antigravity-Preto\settings\settings.json")
+)
+$calmScheme = [ordered]@{
+    name                = "TokenPulse Calm"
+    background          = "#111520"
+    foreground          = "#E2E8F0"
+    cursorColor         = "#E08968"
+    selectionBackground = "#26334D"
+    black               = "#1A2030"
+    red                 = "#F87171"
+    green               = "#6EE7B7"
+    yellow              = "#FBBF24"
+    blue                = "#60A5FA"
+    purple              = "#A78BFA"
+    cyan                = "#38BDF8"
+    white               = "#CBD5E1"
+    brightBlack         = "#64748B"
+    brightRed           = "#FCA5A5"
+    brightGreen         = "#A7F3D0"
+    brightYellow        = "#FDE68A"
+    brightBlue          = "#93C5FD"
+    brightPurple        = "#C4B5FD"
+    brightCyan          = "#7DD3FC"
+    brightWhite         = "#F8FAFC"
+}
+$hubProfileGuid = "{70ce0b1e-5a1f-4d88-9b30-70ce0b1e2300}"
+$hubProfileObj = [ordered]@{
+    guid              = $hubProfileGuid
+    name              = "TokenPulse - Central de IAs"
+    commandline       = "powershell.exe -NoExit -ExecutionPolicy Bypass -File `"$HubPs1`""
+    startingDirectory = $env:USERPROFILE
+    icon              = $HubIconPath
+    colorScheme       = "TokenPulse Calm"
+    tabColor          = "#1A2234"
+    padding           = "16, 14, 16, 14"
+    useAcrylic        = $true
+    opacity           = 94
+    font              = [ordered]@{ face = "Cascadia Code"; size = 11 }
+}
+
+foreach ($wtCfg in $wtSettingsCandidates) {
+    if (Test-Path $wtCfg) {
+        try {
+            $raw = Get-Content $wtCfg -Raw -Encoding UTF8
+            $json = $raw | ConvertFrom-Json
+            if ($null -eq $json.schemes) { $json | Add-Member -NotePropertyName schemes -NotePropertyValue @() }
+            $schemes = @($json.schemes | Where-Object { $_.name -ne "TokenPulse Calm" })
+            $schemes += [PSCustomObject]$calmScheme
+            $json.schemes = $schemes
+
+            if ($json.profiles -and $json.profiles.list) {
+                $plist = @($json.profiles.list | Where-Object { $_.guid -ne $hubProfileGuid -and $_.name -ne "TokenPulse - Central de IAs" })
+                $plist += [PSCustomObject]$hubProfileObj
+                $json.profiles.list = $plist
+            }
+            $json | ConvertTo-Json -Depth 16 | Set-Content -Path $wtCfg -Encoding UTF8
+            Write-Host "[TokenPulse] Tema 'TokenPulse Calm' configurado em: $wtCfg" -ForegroundColor Green
+        } catch {}
+    }
+}
+
+# 3. Cria/atualiza atalhos com icone (Dashboard + Central Unificada de IAs)
 $Wsh = New-Object -ComObject WScript.Shell
-$shortcutPaths = @(
+$dashShortcuts = @(
     (Join-Path $env:USERPROFILE "Desktop\TokenPulse.lnk"),
     (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\TokenPulse.lnk")
 )
 $pinnedPath = Join-Path $env:APPDATA "Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\TokenPulse.lnk"
-if (Test-Path $pinnedPath) { $shortcutPaths += $pinnedPath }
+if (Test-Path $pinnedPath) { $dashShortcuts += $pinnedPath }
 
-foreach ($lnk in $shortcutPaths) {
+foreach ($lnk in $dashShortcuts) {
     $sc = $Wsh.CreateShortcut($lnk)
     $sc.TargetPath = "$env:SystemRoot\System32\wscript.exe"
     $sc.Arguments = "`"$VbsLauncher`""
     $sc.WorkingDirectory = $ProjectRoot
-    $sc.Description = "TokenPulse — Central de Cotas & IAs"
+    $sc.Description = "TokenPulse — Painel de Cotas & IAs"
     if (Test-Path $IconPath) { $sc.IconLocation = "$IconPath,0" }
+    $sc.Save()
+}
+
+# Atalho Central Unificada de IAs (com icone dos 3 mascotes e tema calmo)
+$wtPortable = Join-Path $env:USERPROFILE "Tools\Terminais\Antigravity-Preto\WindowsTerminal.exe"
+$wtSystem   = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\wt.exe"
+$wtExe = if (Test-Path $wtPortable) { $wtPortable } elseif (Test-Path $wtSystem) { $wtSystem } else { $null }
+
+$hubShortcuts = @(
+    (Join-Path $env:USERPROFILE "Desktop\Central de IAs.lnk"),
+    (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Central de IAs (TokenPulse).lnk")
+)
+foreach ($hlnk in $hubShortcuts) {
+    $sc = $Wsh.CreateShortcut($hlnk)
+    if ($wtExe) {
+        $sc.TargetPath = $wtExe
+        $sc.Arguments = "-w new -p `"TokenPulse - Central de IAs`""
+    } else {
+        $sc.TargetPath = "powershell.exe"
+        $sc.Arguments = "-NoExit -ExecutionPolicy Bypass -File `"$HubPs1`""
+    }
+    $sc.WorkingDirectory = $env:USERPROFILE
+    $sc.Description = "Central Unificada de IAs (Antigravity + Claude Code + OpenCode DeepSeek + Ollama)"
+    if (Test-Path $HubIconPath) { $sc.IconLocation = "$HubIconPath,0" }
     $sc.Save()
 }
 
@@ -49,7 +140,7 @@ if ((Test-Path $ollamaLnk) -and (Test-Path $ollamaPs1)) {
     $sc.Save()
 }
 
-# 3. Inicializacao automatica silenciosa com o Windows (Startup)
+# 4. Inicializacao automatica silenciosa com o Windows (Startup)
 $startupVbs = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\TokenPulse.vbs"
 $vbsContent = @"
 Set WshShell = CreateObject("WScript.Shell")
@@ -58,27 +149,28 @@ WshShell.Run """$PywExe"" -m omnirouter.main", 0, False
 "@
 Set-Content -Path $startupVbs -Value $vbsContent -Encoding ASCII
 
-# 4. Registra no Painel de Controle -> Programas e Recursos (HKCU Uninstall)
+# 5. Registra no Painel de Controle -> Programas e Recursos (HKCU Uninstall)
 $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TokenPulse"
 if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
 $sizeKB = [int][math]::Round(((Get-ChildItem $ProjectRoot -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum) / 1KB)
 Set-ItemProperty -Path $regPath -Name "DisplayName"      -Value "TokenPulse"
-Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.2.0"
+Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.3.0"
 Set-ItemProperty -Path $regPath -Name "Publisher"        -Value "TokenPulse Local AI"
 Set-ItemProperty -Path $regPath -Name "InstallLocation"  -Value $ProjectRoot
 Set-ItemProperty -Path $regPath -Name "InstallDate"      -Value (Get-Date -Format "yyyyMMdd")
 Set-ItemProperty -Path $regPath -Name "EstimatedSize"    -Value $sizeKB -Type DWord
 Set-ItemProperty -Path $regPath -Name "NoModify"         -Value 1 -Type DWord
 Set-ItemProperty -Path $regPath -Name "NoRepair"         -Value 1 -Type DWord
-if (Test-Path $IconPath) {
-    Set-ItemProperty -Path $regPath -Name "DisplayIcon"  -Value $IconPath
+if (Test-Path $HubIconPath) {
+    Set-ItemProperty -Path $regPath -Name "DisplayIcon"  -Value $HubIconPath
 }
 Set-ItemProperty -Path $regPath -Name "UninstallString"  -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$UninstallPs`""
 
-# 5. Atualiza referencias MCP antigas (omnirouter-ai-v2 -> TokenPulse)
+# 6. Atualiza referencias MCP antigas se existirem
 $mcpFiles = @(
     (Join-Path $env:USERPROFILE ".claude.json"),
-    (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json")
+    (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
+    (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
 )
 foreach ($mf in $mcpFiles) {
     if (Test-Path $mf) {
@@ -86,12 +178,11 @@ foreach ($mf in $mcpFiles) {
         if ($raw -match 'omnirouter-ai-v2') {
             $updated = $raw.Replace("omnirouter-ai-v2\\omnirouter", "TokenPulse").Replace("omnirouter-ai-v2/omnirouter", "TokenPulse").Replace("omnirouter-ai-v2\omnirouter", "TokenPulse")
             Set-Content -Path $mf -Value $updated -Encoding UTF8 -NoNewline
-            Write-Host "[TokenPulse] Atualizado caminho MCP em: $mf" -ForegroundColor Green
         }
     }
 }
 
-# 6. Promove icone na bandeja do Windows 11
+# 7. Promove icone na bandeja do Windows 11
 Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyContinue | ForEach-Object {
     $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
     if ($p.InitialTooltip -match 'TokenPulse|OmniRouter' -or $p.ExecutablePath -match 'cpython-3\.11.*pythonw') {
@@ -99,4 +190,4 @@ Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyCont
     }
 }
 
-Write-Host "[TokenPulse] Instalacao concluida com sucesso!" -ForegroundColor Green
+Write-Host "[TokenPulse] Instalacao v2.3.0 concluida com sucesso!" -ForegroundColor Green

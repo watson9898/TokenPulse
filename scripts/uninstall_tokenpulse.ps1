@@ -12,7 +12,9 @@ Get-CimInstance Win32_Process | Where-Object {
 $toRemove = @(
     (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\TokenPulse.vbs"),
     (Join-Path $env:USERPROFILE "Desktop\TokenPulse.lnk"),
-    (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\TokenPulse.lnk")
+    (Join-Path $env:USERPROFILE "Desktop\Central de IAs.lnk"),
+    (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\TokenPulse.lnk"),
+    (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Central de IAs (TokenPulse).lnk")
 )
 foreach ($item in $toRemove) {
     if (Test-Path $item) { Remove-Item -Path $item -Force -ErrorAction SilentlyContinue }
