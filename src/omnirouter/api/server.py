@@ -182,8 +182,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.12",
-        version="2.12.0",
+        title="TokenPulse v2.12.1",
+        version="2.12.1",
         description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
         lifespan=lifespan,
     )

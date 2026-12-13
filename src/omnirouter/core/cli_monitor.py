@@ -55,9 +55,13 @@ def fetch_agy_account_email(profile_dir: Path | None = None, force: bool = False
     env = os.environ.copy()
     if profile_dir is not None:
         env["USERPROFILE"] = str(profile_dir)
+        env["HOME"] = str(profile_dir)
         env["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1"
     else:
-        env["USERPROFILE"] = str(_resolve_real_home())
+        real_home = str(_resolve_real_home())
+        env["USERPROFILE"] = real_home
+        env["HOME"] = real_home
+        env.pop("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", None)
 
     email: str | None = None
     try:
@@ -146,9 +150,13 @@ def fetch_official_agy_usage(profile_dir: Path | None = None, force: bool = Fals
     env = os.environ.copy()
     if profile_dir is not None:
         env["USERPROFILE"] = str(profile_dir)
+        env["HOME"] = str(profile_dir)
         env["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"] = "1"
     else:
-        env["USERPROFILE"] = str(_resolve_real_home())
+        real_home = str(_resolve_real_home())
+        env["USERPROFILE"] = real_home
+        env["HOME"] = real_home
+        env.pop("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", None)
 
     try:
         out = subprocess.check_output(
@@ -822,7 +830,16 @@ def _build_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
             pool.submit(_scan_one_agy, acc_id, prof_name, prof_dir)
             for acc_id, prof_name, prof_dir in profiles
         ]
-        antigravity_accounts = [f.result() for f in f_agy_cards]
+        raw_agy_accounts = [f.result() for f in f_agy_cards]
+        seen_emails: set[str] = set()
+        antigravity_accounts = []
+        for acct in raw_agy_accounts:
+            em = (acct.get("email") or "").strip().lower()
+            if em and em in seen_emails:
+                continue
+            if em:
+                seen_emails.add(em)
+            antigravity_accounts.append(acct)
         opencode_stats = f_opencode.result()
         claude_stats = f_claude.result()
         codex_stats = f_codex.result()
