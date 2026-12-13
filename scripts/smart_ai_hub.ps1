@@ -111,6 +111,7 @@ if ($hasClaude)   { $options += [PSCustomObject]@{ num = ($options.Count + 1); k
 if ($hasOpenCode) { $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "opencode"; data = $null } }
 if ($hasOllama)   { $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "ollama"; data = $null } }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "dashboard"; data = $null }
+$options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "arsenal"; data = $null }
 
 $defaultNum = if ($bestAgyIdx -gt 0) { $bestAgyIdx } else { 1 }
 
@@ -164,6 +165,10 @@ foreach ($opt in $options) {
         }
         "dashboard" {
             Write-Host "    ${C_MUTED}│${RST}   ${C_AMBER}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Painel TokenPulse${RST} ${C_SAND}— Dashboard Windows 11 + Graficos & Simulador${RST}"
+            Write-Host "    ${C_MUTED}│${RST}"
+        }
+        "arsenal" {
+            Write-Host "    ${C_MUTED}│${RST}   ${C_SAGE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Arsenal & Skills${RST}  ${C_SAND}— 24 Ferramentas/Repositorios (3D, Video, APKs, Web, FinOps)${RST}"
         }
     }
 }
@@ -199,5 +204,24 @@ switch ($selected.kind) {
     }
     "dashboard" {
         if (Test-Path $LaunchTpVbs) { Start-Process "wscript.exe" -ArgumentList "`"$LaunchTpVbs`"" }
+    }
+    "arsenal" {
+        $catFile = Join-Path $ProjectRoot "config\arsenal_catalog.json"
+        if (Test-Path $catFile) {
+            $cat = Get-Content $catFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            Clear-Host
+            Write-Host "`n    ${C_CLAUDE}${BOLD}★  ARSENAL RECOMENDADO TOKENPULSE (v2.5)  ★${RST}"
+            Write-Host "    ${C_SAND}Ferramentas, Skills e Repositorios em destaque prontos para instalar:${RST}`n"
+            foreach ($c in $cat.categories) {
+                Write-Host "    ${C_CLAUDE}${BOLD}▸ $($c.title)${RST}  ${C_MUTED}— $($c.desc)${RST}"
+                foreach ($it in $c.items) {
+                    Write-Host "      ${C_BEIGE}• $($it.name)${RST} ${C_AMBER}[$($it.badge)]${RST}"
+                    Write-Host "        ${C_SAND}$($it.summary)${RST}"
+                    Write-Host "        ${C_SAGE}Instalar:${RST} ${C_BEIGE}$($it.install_cmd)${RST}  ${C_MUTED}($($it.url))${RST}"
+                }
+                Write-Host ""
+            }
+            Write-Host "    ${C_SAND}Dica: abra o Painel TokenPulse -> aba 'Arsenal & Skills' para copiar comandos com 1 clique!${RST}`n"
+        }
     }
 }

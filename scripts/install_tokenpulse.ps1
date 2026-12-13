@@ -4,12 +4,13 @@ $IconPath    = Join-Path $ProjectRoot "assets\tokenpulse.ico"
 $HubIconPath = Join-Path $ProjectRoot "assets\central_ia.ico"
 if (-not (Test-Path $HubIconPath)) { $HubIconPath = $IconPath }
 $VbsLauncher = Join-Path $ProjectRoot "scripts\launch_tokenpulse.vbs"
+$HubVbs      = Join-Path $ProjectRoot "scripts\launch_central_ias.vbs"
 $HubPs1      = Join-Path $ProjectRoot "scripts\smart_ai_hub.ps1"
 $PywExe      = Join-Path $ProjectRoot ".venv\Scripts\pythonw.exe"
 $PyExe       = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
 $UninstallPs = Join-Path $ProjectRoot "scripts\uninstall_tokenpulse.ps1"
 
-Write-Host "[TokenPulse] Instalando v2.4.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
+Write-Host "[TokenPulse] Instalando v2.5.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
 
 # 1. Garante ambiente virtual e dependencias
 if (-not (Test-Path $PywExe)) {
@@ -107,26 +108,17 @@ foreach ($lnk in $dashShortcuts) {
     $sc.Save()
 }
 
-# Atalho Central Unificada de IAs (com icone dos 3 mascotes e tema calmo)
-$wtPortable = Join-Path $env:USERPROFILE "Tools\Terminais\Antigravity-Preto\WindowsTerminal.exe"
-$wtSystem   = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\wt.exe"
-$wtExe = if (Test-Path $wtPortable) { $wtPortable } elseif (Test-Path $wtSystem) { $wtSystem } else { $null }
-
+# Atalho Central Unificada de IAs (abre centralizada e ~2.5x maior via launch_central_ias.vbs)
 $hubShortcuts = @(
     (Join-Path $env:USERPROFILE "Desktop\Central de IAs.lnk"),
     (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Central de IAs (TokenPulse).lnk")
 )
 foreach ($hlnk in $hubShortcuts) {
     $sc = $Wsh.CreateShortcut($hlnk)
-    if ($wtExe) {
-        $sc.TargetPath = $wtExe
-        $sc.Arguments = "-w new --size 162,46 -p `"TokenPulse - Central de IAs`""
-    } else {
-        $sc.TargetPath = "powershell.exe"
-        $sc.Arguments = "-NoExit -ExecutionPolicy Bypass -File `"$HubPs1`""
-    }
+    $sc.TargetPath = "$env:SystemRoot\System32\wscript.exe"
+    $sc.Arguments = "`"$HubVbs`""
     $sc.WorkingDirectory = $env:USERPROFILE
-    $sc.Description = "Central Unificada de IAs (Antigravity + Claude Code + OpenCode DeepSeek + Ollama)"
+    $sc.Description = "Central Unificada de IAs (Antigravity + Claude Code + OpenCode DeepSeek + Ollama + Arsenal)"
     if (Test-Path $HubIconPath) { $sc.IconLocation = "$HubIconPath,0" }
     $sc.Save()
 }
@@ -154,7 +146,7 @@ $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TokenPulse
 if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
 $sizeKB = [int][math]::Round(((Get-ChildItem $ProjectRoot -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum) / 1KB)
 Set-ItemProperty -Path $regPath -Name "DisplayName"      -Value "TokenPulse"
-Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.4.0"
+Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.5.0"
 Set-ItemProperty -Path $regPath -Name "Publisher"        -Value "TokenPulse Local AI"
 Set-ItemProperty -Path $regPath -Name "InstallLocation"  -Value $ProjectRoot
 Set-ItemProperty -Path $regPath -Name "InstallDate"      -Value (Get-Date -Format "yyyyMMdd")
@@ -190,4 +182,4 @@ Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyCont
     }
 }
 
-Write-Host "[TokenPulse] Instalacao v2.4.0 concluida com sucesso!" -ForegroundColor Green
+Write-Host "[TokenPulse] Instalacao v2.5.0 concluida com sucesso!" -ForegroundColor Green

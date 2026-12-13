@@ -416,7 +416,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.4 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.5 &bull; Win11 &amp; Claude Matte</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
@@ -439,6 +439,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
           Simulador &amp; A&ccedil;&otilde;es
           <span id="navApprovalsBadge" class="badge-pill" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="arsenal" onclick="switchView('arsenal', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Arsenal &amp; Skills
+          <span class="badge-pill">24</span>
         </button>
         <button class="nav-btn" data-view="guide" onclick="switchView('guide', this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -679,7 +684,21 @@
         </div>
       </section>
 
-      <!-- VIEW 4: HARDWARE & GUIA -->
+      <!-- VIEW 4: ARSENAL & SKILLS -->
+      <section id="view-arsenal" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Arsenal Recomendado &mdash; Skills, Ferramentas &amp; Reposit&oacute;rios GitHub</h3>
+              <div class="card-hint">Curadoria pronta para cria&ccedil;&atilde;o de conte&uacute;do, engenharia, impress&atilde;o 3D, softwares, APKs Android/iOS e economia de tokens. Clique em copiar comando ou abra o reposit&oacute;rio oficial.</div>
+            </div>
+          </div>
+          <div id="arsenalFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;"></div>
+          <div id="arsenalContainer">Carregando arsenal recomendado...</div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: HARDWARE & GUIA -->
       <section id="view-guide" class="view">
         <div class="card">
           <div class="card-header">
@@ -738,6 +757,7 @@
       overview: "Central de Cotas & Inteligencia Local",
       quotas: "Cotas Detalhadas & Historico de Decisoes",
       tools: "Simulador de Roteamento & Ferramentas FinOps",
+      arsenal: "Arsenal de Skills, Ferramentas & Repositorios GitHub",
       guide: "Hardware Local & Guia Rapido de Uso"
     };
 
@@ -1131,10 +1151,71 @@
       document.getElementById("testOutput").textContent = JSON.stringify(await resp.json(), null, 2);
     }
 
+    let arsenalData = null;
+    let activeArsenalCat = "all";
+
+    function copyCmd(btn, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Copiado!";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      });
+    }
+
+    function renderArsenal(catId = "all") {
+      activeArsenalCat = catId;
+      if (!arsenalData || !arsenalData.categories) return;
+      const cats = arsenalData.categories;
+      document.getElementById("arsenalFilters").innerHTML =
+        `<button class="btn ${catId === 'all' ? 'primary' : ''}" onclick="renderArsenal('all')">Todas (${cats.reduce((s,c)=>s+c.items.length,0)})</button>` +
+        cats.map(c => `<button class="btn ${catId === c.id ? 'primary' : ''}" onclick="renderArsenal('${c.id}')">${esc(c.title)}</button>`).join("");
+
+      const filtered = catId === "all" ? cats : cats.filter(c => c.id === catId);
+      document.getElementById("arsenalContainer").innerHTML = filtered.map(c => `
+        <div style="margin-bottom:20px;">
+          <div style="margin-bottom:10px;">
+            <strong style="font-size:15px;color:var(--claude);">${esc(c.title)}</strong>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${esc(c.desc)}</div>
+          </div>
+          <div class="grid2" style="margin-bottom:0;">
+            ${c.items.map(it => `
+              <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                    <strong style="font-size:13.5px;color:var(--text);">${esc(it.name)}</strong>
+                    <span class="tag claude">${esc(it.badge)}</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--text-soft);line-height:1.45;">${esc(it.summary)}</div>
+                </div>
+                <div>
+                  <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;overflow-x:auto;margin-bottom:8px;">${esc(it.install_cmd)}</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn ok" style="padding:5px 10px;font-size:12px;" onclick="copyCmd(this, '${esc(it.install_cmd).replace(/'/g, "\\'")}')">Copiar Comando</button>
+                    <a href="${esc(it.url)}" target="_blank" rel="noopener" class="btn" style="padding:5px 10px;font-size:12px;text-decoration:none;">Abrir GitHub / Docs</a>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function loadArsenal() {
+      try {
+        const resp = await fetch("/v1/arsenal", { headers });
+        arsenalData = await resp.json();
+        renderArsenal("all");
+      } catch (e) {
+        document.getElementById("arsenalContainer").textContent = "Nao foi possivel carregar o arsenal.";
+      }
+    }
+
     const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
     sse.onmessage = () => refreshAll();
     refreshCliMonitor().then(() => refreshAll());
     loadHardware();
+    loadArsenal();
     setInterval(refreshAll, 15000);
     setInterval(refreshCliMonitor, 6000);
   </script>

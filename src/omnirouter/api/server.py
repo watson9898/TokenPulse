@@ -308,6 +308,13 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         p: HardwareProfile = state["last_profile"]
         return p.model_dump(mode="json")
 
+    @app.get("/v1/arsenal")
+    async def api_arsenal(_auth: None = Depends(require_auth)) -> dict[str, Any]:
+        cat_path = state["cfg"].project_root / "config" / "arsenal_catalog.json"
+        if not cat_path.exists():
+            return {"version": "2.5.0", "categories": []}
+        return json.loads(cat_path.read_text(encoding="utf-8"))
+
     @app.post("/v1/mode")
     async def api_set_mode(
         body: ModeChangeBody, _auth: None = Depends(require_auth)

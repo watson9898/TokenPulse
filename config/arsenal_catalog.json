@@ -1,0 +1,215 @@
+{
+  "version": "2.5.0",
+  "categories": [
+    {
+      "id": "economy",
+      "title": "Economia de Tokens & IAs Locais",
+      "desc": "Base obrigatoria para cortar gastos de cota Pro usando modelos locais gratis e compressao de contexto.",
+      "items": [
+        {
+          "name": "Ollama (IA Local 100% Gratis)",
+          "badge": "Essencial",
+          "summary": "Roda modelos como qwen2.5:3b na sua GPU/RAM para SEO, textos em lote e resumos sem gastar cota cloud.",
+          "install_cmd": "winget install -e --id Ollama.Ollama && ollama pull qwen2.5:3b",
+          "url": "https://github.com/ollama/ollama"
+        },
+        {
+          "name": "RTK — Rust Token Killer",
+          "badge": "Top Economia",
+          "summary": "Hook ultra-rapido em Rust que comprime logs de terminal e economiza ate 80% de tokens no Claude Code.",
+          "install_cmd": "winget install -e --id rtk-ai.rtk",
+          "url": "https://github.com/rtk-ai/rtk"
+        },
+        {
+          "name": "OpenCode CLI + DeepSeek",
+          "badge": "Tier 2",
+          "summary": "CLI leve para delegar codigo rotineiro, testes e scripts para o DeepSeek por uma fracao do custo.",
+          "install_cmd": "npm i -g opencode-ai",
+          "url": "https://github.com/opencode-ai/opencode"
+        },
+        {
+          "name": "Skills Ponytail & Token-Saver",
+          "badge": "Skill",
+          "summary": "Mantem o agente enxuto (YAGNI, menor mudanca possivel) e audita desperdicio de contexto automaticamente.",
+          "install_cmd": "npx skills add ponytail",
+          "url": "https://github.com/anthropics/skills"
+        }
+      ]
+    },
+    {
+      "id": "print3d",
+      "title": "Engenharia & Impressao 3D (CAD / STL)",
+      "desc": "Modelagem parametrica precisa, malhas watertight, fatiamento FDM/AMS e QA automatico.",
+      "items": [
+        {
+          "name": "build123d (CAD Parametrico em Python)",
+          "badge": "Destaque GitHub",
+          "summary": "Biblioteca CAD moderna em Python para criar pecas mecanicas, cases, roscas e encaixes imprimiveis em STL/STEP/3MF.",
+          "install_cmd": "pip install build123d",
+          "url": "https://github.com/gumyr/build123d"
+        },
+        {
+          "name": "Blender 5.3 + Blender Agent Skills",
+          "badge": "3D Pro",
+          "summary": "Hard-surface, sculpting, retopology, UVs, PBR, baking e QA automatico de malhas (normals, non-manifold, z-fighting).",
+          "install_cmd": "winget install -e --id BlenderFoundation.Blender",
+          "url": "https://www.blender.org"
+        },
+        {
+          "name": "OrcaSlicer / Bambu Studio",
+          "badge": "Fatiador",
+          "summary": "Fatiadores avancados com suporte a AMS/multicolor, perfis de bico 0.2/0.4 e inspecao de overhangs.",
+          "install_cmd": "winget install -e --id SoftFever.OrcaSlicer",
+          "url": "https://github.com/SoftFever/OrcaSlicer"
+        },
+        {
+          "name": "Trimesh + OpenSCAD",
+          "badge": "Inspecao STL",
+          "summary": "Verificacao automatica de volume, espessura de parede, malha fechada (watertight) e reparo rapido de STL.",
+          "install_cmd": "pip install trimesh",
+          "url": "https://github.com/mikedh/trimesh"
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "title": "Criacao de Conteudo, Video & Design",
+      "desc": "Producao de videos programaticos, renders profissionais, interfaces polidas e audio/voz local.",
+      "items": [
+        {
+          "name": "HyperFrames (HTML -> Video MP4)",
+          "badge": "Destaque",
+          "summary": "Cria videos, explainers, shorts, legendas cineticas e graficos animados com 450+ blocos prontos em HTML/CSS.",
+          "install_cmd": "npm i -g hyperframes",
+          "url": "https://github.com/heygen-com/hyperframes"
+        },
+        {
+          "name": "FFmpeg (Motor Universal de Midia)",
+          "badge": "Essencial",
+          "summary": "Cortes, compressao, legendas, extracao de audio e renderizacao automatizada por linha de comando.",
+          "install_cmd": "winget install -e --id Gyan.FFmpeg",
+          "url": "https://github.com/FFmpeg/FFmpeg"
+        },
+        {
+          "name": "UI/UX Pro Max + Frontend Design + Unslop",
+          "badge": "Skills UI",
+          "summary": "Transforma telas genericas de IA em interfaces profissionais com tipografia, paletas e micro-interacoes reais.",
+          "install_cmd": "npx skills add ui-ux-pro-max",
+          "url": "https://github.com/anthropics/skills"
+        },
+        {
+          "name": "Banner Design & Design System Skills",
+          "badge": "Branding",
+          "summary": "Criacao de banners (YouTube, Instagram, Mercado Livre, Ads), identidade visual, icones SVG e apresentacoes.",
+          "install_cmd": "npx skills add design",
+          "url": "https://github.com/anthropics/skills"
+        }
+      ]
+    },
+    {
+      "id": "software",
+      "title": "Softwares, Web & Jogos 3D",
+      "desc": "Fluxos de engenharia de software, debugging sistematico, testes automatizados e graficos 3D.",
+      "items": [
+        {
+          "name": "Superpowers (Fluxo de Engenharia IA)",
+          "badge": "Top GitHub",
+          "summary": "Skills obrigatorias de brainstorming, planejamento, TDD, debugging sistematico e verificacao antes de concluir.",
+          "install_cmd": "claude plugin install superpowers@claude-plugins-official",
+          "url": "https://github.com/obra/superpowers"
+        },
+        {
+          "name": "Chrome DevTools MCP & Playwright CLI",
+          "badge": "Testes Web",
+          "summary": "Automatiza navegador, mede Core Web Vitals (LCP), audita acessibilidade (a11y) e caca memory leaks.",
+          "install_cmd": "npm i -g chrome-devtools-mcp playwright",
+          "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+        },
+        {
+          "name": "Three.js r187 (WebGL / WebGPU)",
+          "badge": "3D Web",
+          "summary": "Cenas 3D a 60 fps com GLTF/DRACO/KTX2, iluminacao PBR fisica e visual nivel console no navegador e mobile.",
+          "install_cmd": "npm i three",
+          "url": "https://github.com/mrdoob/three.js"
+        },
+        {
+          "name": "Context7 MCP + Firebase CLI",
+          "badge": "Docs & Cloud",
+          "summary": "Documentacao sempre atualizada em tempo real via MCP + deploy rapido de apps web, Auth e Firestore.",
+          "install_cmd": "npm i -g firebase-tools",
+          "url": "https://github.com/upstash/context7"
+        }
+      ]
+    },
+    {
+      "id": "mobile",
+      "title": "Apps Mobile & APKs Android / iOS",
+      "desc": "Tudo para criar, testar em celular fisico ou emulador e publicar APKs e PWAs.",
+      "items": [
+        {
+          "name": "Flutter + Dart MCP Server",
+          "badge": "Multiplataforma",
+          "summary": "Cria APKs Android, iOS e Web com hot-reload, widget tests, analise estatica e inspecao de layout via MCP.",
+          "install_cmd": "winget install -e --id Google.Flutter",
+          "url": "https://github.com/flutter/flutter"
+        },
+        {
+          "name": "Expo / React Native + Native UI Skills",
+          "badge": "Mobile JS",
+          "summary": "Apps nativos com Reanimated, Gesture Handler, Expo Router e design system estilo Apple HIG.",
+          "install_cmd": "npx create-expo-app@latest",
+          "url": "https://github.com/expo/expo"
+        },
+        {
+          "name": "Android SDK Platform-Tools (ADB)",
+          "badge": "Essencial",
+          "summary": "Instala APKs direto no celular via USB/Wi-Fi, captura telas, inspeciona UI e diagnostica logs (logcat).",
+          "install_cmd": "winget install -e --id Google.PlatformTools",
+          "url": "https://developer.android.com/tools/releases/platform-tools"
+        },
+        {
+          "name": "ARTEMIS Mobile Testing",
+          "badge": "QA Android",
+          "summary": "Automacao inteligente de testes em celulares fisicos e emuladores Android com diagnostico automatico.",
+          "install_cmd": "pip install artemis-mobile",
+          "url": "https://github.com"
+        }
+      ]
+    },
+    {
+      "id": "productivity",
+      "title": "Produtividade, Git & Memoria de Agentes",
+      "desc": "Infraestrutura rapida para ambientes Python, releases automaticas e memoria persistente.",
+      "items": [
+        {
+          "name": "uv (Astral Python Manager)",
+          "badge": "Ultra Rapido",
+          "summary": "Cria ambientes .venv e instala 70+ pacotes Python em ~2 segundos (10x a 100x mais rapido que pip).",
+          "install_cmd": "winget install -e --id astral-sh.uv",
+          "url": "https://github.com/astral-sh/uv"
+        },
+        {
+          "name": "GitHub CLI (gh)",
+          "badge": "Releases",
+          "summary": "Cria repositorios, Pull Requests e GitHub Releases com upload de APKs/ZIPs direto do terminal.",
+          "install_cmd": "winget install -e --id GitHub.cli",
+          "url": "https://github.com/cli/cli"
+        },
+        {
+          "name": "Claude-Mem (Memoria Persistente MCP)",
+          "badge": "Memoria",
+          "summary": "Salva observacoes e contexto entre sessoes para nao precisar repetir a historia do projeto toda vez.",
+          "install_cmd": "claude plugin install claude-mem@thedotmack",
+          "url": "https://github.com/thedotmack/claude-mem"
+        },
+        {
+          "name": "Google Drive CLI (gdrive)",
+          "badge": "Nuvem",
+          "summary": "Sincroniza midias, backups de projetos e releases automaticamente com pastas do Google Drive.",
+          "install_cmd": "gdrive --version",
+          "url": "https://drive.google.com"
+        }
+      ]
+    }
+  ]
+}
