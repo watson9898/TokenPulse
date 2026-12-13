@@ -24,6 +24,27 @@ class ProviderType(str, Enum):
     OPENCODE_CLI = "opencode_cli"
     GEMINI_API = "gemini_api"
     GEMINI_CLI = "gemini_cli"
+    CLAUDE_CODE = "claude_code"
+    OPENAI_CODEX = "openai_codex"
+
+
+PROVIDER_TYPE_ALIASES: dict[str, ProviderType] = {
+    "openai_gpt": ProviderType.OPENAI_CODEX,
+    "openai": ProviderType.OPENAI_CODEX,
+    "codex": ProviderType.OPENAI_CODEX,
+    "claude": ProviderType.CLAUDE_CODE,
+    "anthropic": ProviderType.CLAUDE_CODE,
+    "deepseek": ProviderType.DEEPSEEK_API,
+}
+
+
+def normalize_provider_type(raw: str | ProviderType) -> ProviderType:
+    if isinstance(raw, ProviderType):
+        return raw
+    key = str(raw or "").strip().lower()
+    if key in PROVIDER_TYPE_ALIASES:
+        return PROVIDER_TYPE_ALIASES[key]
+    return ProviderType(key)
 
 
 class UsageStatus(str, Enum):

@@ -566,6 +566,7 @@ class OmniRouterEngine:
                     estimated_completion_tokens=classification.estimated_output_tokens,
                     exclude_accounts=excluded,
                     force_account_id=request.force_account_id,
+                    allowed_providers={ProviderType.GEMINI_API, ProviderType.GEMINI_CLI},
                 )
             except QuotaExhaustedError as exc:
                 last_error = exc

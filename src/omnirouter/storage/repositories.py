@@ -95,6 +95,12 @@ class Repository:
             rows = await cur.fetchall()
             return [dict(r) for r in rows]
 
+    async def delete_account(self, account_id: str) -> None:
+        async with self.db.write_connection() as conn:
+            await conn.execute("BEGIN IMMEDIATE;")
+            await conn.execute("DELETE FROM accounts WHERE account_id = ?", (account_id,))
+            await conn.execute("COMMIT;")
+
     async def set_circuit_state(
         self,
         account_id: str,

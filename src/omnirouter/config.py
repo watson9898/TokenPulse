@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-from omnirouter.domain.enums import ExecutionMode, ProviderType
+from omnirouter.domain.enums import ExecutionMode, ProviderType, normalize_provider_type
 from omnirouter.domain.models import AccountConfig
 
 KEYRING_SERVICE = "OmniRouterAI"
@@ -157,7 +157,13 @@ def load_config(project_root: Path | None = None) -> tuple[AppConfig, SecretStor
 
     accounts: list[AccountConfig] = []
     for raw_acc in quotas_data.get("accounts", []):
-        accounts.append(AccountConfig(**raw_acc))
+        acc_dict = dict(raw_acc)
+        if "provider_type" in acc_dict:
+            try:
+                acc_dict["provider_type"] = normalize_provider_type(acc_dict["provider_type"])
+            except ValueError:
+                acc_dict["provider_type"] = ProviderType.GEMINI_API
+        accounts.append(AccountConfig(**acc_dict))
     if not accounts:
         accounts = [
             AccountConfig(

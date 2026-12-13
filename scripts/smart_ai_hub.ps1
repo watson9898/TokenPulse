@@ -6,6 +6,19 @@ $ErrorActionPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
+$IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $DryRun -and -not $IsAdmin) {
+    $wtCentral = Join-Path $env:USERPROFILE "Tools\Terminais\Central-IAs\WindowsTerminal.exe"
+    $wtPortable = Join-Path $env:USERPROFILE "Tools\Terminais\Antigravity-Preto\WindowsTerminal.exe"
+    $wtPick = if (Test-Path $wtCentral) { $wtCentral } elseif (Test-Path $wtPortable) { $wtPortable } else { $null }
+    if ($wtPick) {
+        Start-Process -FilePath $wtPick -Verb RunAs -ArgumentList "-w new -p `"TokenPulse - Central de IAs`""
+    } else {
+        Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList "-NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    }
+    exit 0
+}
+
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $AgyExe = Join-Path $env:LOCALAPPDATA "agy\bin\agy.exe"
 $SmartClaudePs1 = Join-Path $ProjectRoot "scripts\smart_claude.ps1"
@@ -113,6 +126,26 @@ if ($data.cli -and $data.cli.opencode) {
     $ocWeek = [int]($data.cli.opencode.week_messages)
 }
 
+$clPlan = "FREE"; $cl5hRem = 100; $cl5hMsgs = 0; $clDayMsgs = 0; $clModel = "sonnet"
+if ($data.cli -and $data.cli.claude_code) {
+    if ($data.cli.claude_code.subscription_type) { $clPlan = ([string]$data.cli.claude_code.subscription_type).ToUpper() }
+    if ($null -ne $data.cli.claude_code.window_5h_est_remaining_pct) { $cl5hRem = [math]::Round([double]$data.cli.claude_code.window_5h_est_remaining_pct) }
+    $cl5hMsgs = [int]($data.cli.claude_code.window_5h_messages)
+    $clDayMsgs = [int]($data.cli.claude_code.day_messages)
+    if ($data.cli.claude_code.last_model) { $clModel = [string]$data.cli.claude_code.last_model }
+}
+
+$cxPlan = "FREE"; $cxOk = $false; $cxRem = 100; $cxWin = "Janela"; $cxCd = "--"
+if ($data.cli -and $data.cli.codex) {
+    $cxOk = [bool]($data.cli.codex.quota_ok)
+    if ($data.cli.codex.plan_type) { $cxPlan = ([string]$data.cli.codex.plan_type).ToUpper() }
+    if ($data.cli.codex.primary -and $null -ne $data.cli.codex.primary.remaining_pct) {
+        $cxRem = [math]::Round([double]$data.cli.codex.primary.remaining_pct)
+        if ($data.cli.codex.primary.window_label) { $cxWin = [string]$data.cli.codex.primary.window_label }
+        if ($data.cli.codex.primary.countdown) { $cxCd = [string]$data.cli.codex.primary.countdown }
+    }
+}
+
 $ollamaOnline = $false; $ollamaModel = "qwen2.5:3b"; $savedTok = 0; $tpMode = "AUTO"
 if ($data.status) {
     $ollamaOnline = [bool]($data.status.ollama_online)
@@ -153,7 +186,8 @@ Write-Host "    ${C_CLAUDE}╭────────────────�
 Write-Host "    ${C_CLAUDE}│${RST}                                                                                            ${C_CLAUDE}│${RST}"
 Write-Host "    ${C_CLAUDE}│${RST}   ${C_CLAUDE}${BOLD}✦ CLAUDE${RST}   ${C_MUTED}│${RST}   ${C_AGY}${BOLD}▲ ANTIGRAVITY${RST}   ${C_MUTED}│${RST}   ${C_SAGE}${BOLD}◉ GPT CODEX${RST}   ${C_MUTED}│${RST}   ${C_OLLAMA}${BOLD}◈ OLLAMA${RST}   ${C_MUTED}│${RST}   ${C_LAV}${BOLD}◇ DEEPSEEK${RST}   ${C_CLAUDE}│${RST}"
 Write-Host "    ${C_CLAUDE}│${RST}                                                                                            ${C_CLAUDE}│${RST}"
-Write-Host "    ${C_CLAUDE}│${RST}    ${BOLD}${C_BEIGE}TokenPulse v2.8${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}   ${C_MUTED}•${RST}  ${C_SAND}Conforto Visual${RST}       ${C_CLAUDE}│${RST}"
+$adminBadge = if ($IsAdmin) { "${C_SAGE}${BOLD}ADMIN${RST}" } else { "${C_AMBER}USER${RST}" }
+Write-Host "    ${C_CLAUDE}│${RST}    ${BOLD}${C_BEIGE}TokenPulse v2.9${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}   ${C_MUTED}•${RST}  [$adminBadge]           ${C_CLAUDE}│${RST}"
 Write-Host "    ${C_CLAUDE}╰────────────────────────────────────────────────────────────────────────────────────────────╯${RST}"
 Write-Host ""
 Write-Host "    ${C_MUTED}╭────────────────────────────────────────────────────────────────────────────────────────────╮${RST}"
@@ -172,15 +206,21 @@ foreach ($opt in $options) {
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "claude" {
-            $cTag = if ($hasClaude) { "${C_SAGE}[PRONTO]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
-            Write-Host "    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Claude Code${RST}      ${C_SAND}— Sonnet → Haiku fallback (Auto-Economia)${RST}  $cTag"
-            Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Protege sua cota Opus por padrao • use /model quando precisar de maxima potencia${RST}"
+            $cTag = if ($hasClaude) { "${C_SAGE}[$clPlan]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
+            $barCl = Format-Bar $cl5hRem
+            Write-Host "    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Claude Code${RST}      ${C_SAND}— $clModel (Auto-Economia)${RST}  $cTag"
+            Write-Host "    ${C_MUTED}│${RST}        ${C_SAND}5h (est.):${RST} $barCl ${C_BEIGE}${BOLD}$cl5hRem%${RST} ${C_MUTED}($cl5hMsgs msgs 5h • $clDayMsgs hoje)${RST}"
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "codex" {
-            $gTag = if ($hasCodex) { "${C_SAGE}[PRONTO]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
-            Write-Host "    ${C_MUTED}│${RST}   ${C_SAGE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}OpenAI Codex${RST}     ${C_SAND}— ChatGPT / GPT CLI (Conta Plus/Pro ou API)${RST}  $gTag"
-            Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Agente oficial da OpenAI no terminal para quem assina ChatGPT ou API GPT${RST}"
+            $gTag = if ($hasCodex) { "${C_SAGE}[$cxPlan]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
+            Write-Host "    ${C_MUTED}│${RST}   ${C_SAGE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}OpenAI Codex${RST}     ${C_SAND}— ChatGPT / GPT CLI${RST}  $gTag"
+            if ($cxOk) {
+                $barCx = Format-Bar $cxRem
+                Write-Host "    ${C_MUTED}│${RST}        ${C_SAND}$($cxWin.PadRight(9)):${RST} $barCx ${C_BEIGE}${BOLD}$cxRem%${RST} ${C_MUTED}($cxCd)${RST}"
+            } else {
+                Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Abra o Codex CLI ao menos uma vez para ler a cota oficial${RST}"
+            }
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "opencode" {

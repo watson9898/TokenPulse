@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -416,7 +416,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.8 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.9 &bull; Win11 &amp; Claude Matte</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
@@ -577,8 +577,8 @@
           <div class="card" style="margin-bottom:0;">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Consumo Oficial Antigravity (5 Horas vs Semanal)</h3>
-                <div class="card-hint">Quanto menos barra preenchida, mais cota livre voc&ecirc; tem. Passe o olho nas cores: Verde = folgado, Amarelo = aten&ccedil;&atilde;o, Vermelho = troque de conta.</div>
+                <h3 class="card-title">Consumo Oficial (Antigravity, Claude Code &amp; Codex)</h3>
+                <div class="card-hint">Quanto menos barra preenchida, mais cota livre voc&ecirc; tem. Verde = folgado, Amarelo = aten&ccedil;&atilde;o, Vermelho = troque de conta.</div>
               </div>
             </div>
             <div id="barsChart" class="inset">Carregando barras oficiais...</div>
@@ -655,13 +655,16 @@
             <input id="accLabel" type="text" placeholder="Nome / E-mail (ex: Conta C Trabalho)" />
             <select id="accProv" style="background:var(--bg-inset);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px;font-size:13px;">
               <option value="gemini_api">Antigravity / Gemini</option>
-              <option value="openai_gpt">OpenAI / Codex GPT</option>
-              <option value="deepseek">DeepSeek / OpenCode</option>
+              <option value="claude_code">Claude Code (Anthropic)</option>
+              <option value="openai_codex">OpenAI / Codex GPT</option>
+              <option value="deepseek_api">DeepSeek API</option>
+              <option value="opencode_cli">OpenCode CLI</option>
               <option value="ollama">Ollama Local</option>
             </select>
             <input id="accLimit" type="text" value="5000000" placeholder="Limite semanal" />
             <button class="btn primary" onclick="addAccountUI()">+ Adicionar</button>
           </div>
+          <div id="accStatusMsg" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:8px;font-size:12.5px;"></div>
           <table>
             <thead><tr><th>ID</th><th>Conta / R&oacute;tulo</th><th>Provedor</th><th>Limite Semanal</th><th>A&ccedil;&atilde;o</th></tr></thead>
             <tbody id="managedAccountsBody"><tr><td colspan="5" style="color:var(--muted);">Carregando contas...</td></tr></tbody>
@@ -723,7 +726,7 @@
               </div>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <input id="dietFolder" type="text" placeholder="Ex: C:\Projects\MyApp" style="flex:1;min-width:220px;" />
+              <input id="dietFolder" type="text" placeholder="Ex: C:\Users\notebook i5\Desktop\Projeto 3D" style="flex:1;min-width:220px;" />
               <button class="btn ok" onclick="runDiet()">Aplicar Dieta</button>
             </div>
           </div>
@@ -1218,9 +1221,11 @@
 
     function renderUsageCharts(m) {
       const agy = m.antigravity_accounts || [];
+      const claude = m.claude_code || {};
+      const codex = m.codex || {};
       const colors = ["#38bdf8", "#d97757"];
 
-      document.getElementById("barsChart").innerHTML = agy.length ? agy.map((a, idx) => {
+      let barsHtml = agy.map((a, idx) => {
         const g5 = a.gemini_5h || {};
         const gw = a.gemini_weekly || {};
         const cw = a.claude_weekly || {};
@@ -1229,7 +1234,7 @@
         const uc = Math.round(cw.used_pct || 0), rc = Math.round(cw.remaining_pct || 0);
         const title = a.label || (idx === 0 ? "Conta A" : "Conta B");
         return `
-          <div style="margin-bottom:${idx === agy.length - 1 ? 0 : 16}px;padding-bottom:${idx === agy.length - 1 ? 0 : 14}px;border-bottom:${idx === agy.length - 1 ? "none" : "1px solid var(--border)"};">
+          <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <span style="font-size:13.5px;font-weight:700;color:${colors[idx % 2]};">${esc(title)}</span>
               <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Sincronizado" : "Offline"}</span>
@@ -1243,12 +1248,62 @@
               <div class="bar-track"><div class="bar-fill" style="width:${uw}%;background:${barColor(uw / 100)};"></div></div>
             </div>
             <div class="bar-block" style="margin-bottom:0;">
-              <div class="bar-head"><span>Claude / GPT &bull; Semanal</span><span class="mono"><strong>${rc}% livre</strong> &bull; renova ${esc(cw.local_time || "—")} (${esc(cw.countdown || "—")})</span></div>
+              <div class="bar-head"><span>Antigravity 3P (Claude/GPT interno) &bull; Semanal</span><span class="mono"><strong>${rc}% livre</strong> &bull; renova ${esc(cw.local_time || "—")} (${esc(cw.countdown || "—")})</span></div>
               <div class="bar-track"><div class="bar-fill" style="width:${uc}%;background:${barColor(uc / 100)};"></div></div>
             </div>
           </div>
         `;
-      }).join("") : '<div style="color:var(--muted);">Nenhuma conta Antigravity detectada.</div>';
+      }).join("");
+
+      // Claude Code real local telemetry
+      if (claude.installed || claude.total_sessions > 0) {
+        const cUsed = Math.round(claude.window_5h_est_used_pct || 0);
+        const cRem = Math.round(claude.window_5h_est_remaining_pct ?? 100);
+        const planTag = (claude.subscription_type || "free").toUpperCase();
+        barsHtml += `
+          <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13.5px;font-weight:700;color:var(--claude);">Claude Code (${esc(planTag)})</span>
+              <span class="tag ${claude.paid ? "claude" : ""}">${esc(claude.last_model || "claude")}</span>
+            </div>
+            <div class="bar-block" style="margin-bottom:0;">
+              <div class="bar-head"><span>Janela 5h (estimativa local)</span><span class="mono"><strong>${cRem}% livre</strong> &bull; ${claude.window_5h_messages || 0} msgs / ${fmtShortNum(claude.window_5h_tokens || 0)} tok (5h)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${cUsed}%;background:${barColor(cUsed / 100)};"></div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      // OpenAI Codex official rate_limits telemetry
+      if (codex.installed || codex.quota_ok || codex.total_sessions > 0) {
+        const xp = codex.primary || {};
+        const xs = codex.secondary || {};
+        const xpu = Math.round(xp.used_pct || 0), xpr = Math.round(xp.remaining_pct ?? 100);
+        const xsu = Math.round(xs.used_pct || 0), xsr = Math.round(xs.remaining_pct ?? 100);
+        const xPlan = (codex.plan_type || "free").toUpperCase();
+        barsHtml += `
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13.5px;font-weight:700;color:var(--ok);">OpenAI Codex (${esc(xPlan)})</span>
+              <span class="tag ${codex.quota_ok ? "ok" : "warn"}">${codex.quota_ok ? "Cota Oficial" : "Sem sessao"}</span>
+            </div>
+            ${codex.quota_ok ? `
+              <div class="bar-block" style="margin-bottom:${xs.window_minutes ? "10px" : "0"};">
+                <div class="bar-head"><span>Codex &bull; Janela ${esc(xp.window_label || "Principal")}</span><span class="mono"><strong>${xpr}% livre</strong> &bull; renova ${esc(xp.local_time || "—")} (${esc(xp.countdown || "—")})</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${xpu}%;background:${barColor(xpu / 100)};"></div></div>
+              </div>
+              ${xs.window_minutes ? `
+                <div class="bar-block" style="margin-bottom:0;">
+                  <div class="bar-head"><span>Codex &bull; Janela ${esc(xs.window_label || "Secundaria")}</span><span class="mono"><strong>${xsr}% livre</strong> &bull; renova ${esc(xs.local_time || "—")} (${esc(xs.countdown || "—")})</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${xsu}%;background:${barColor(xsu / 100)};"></div></div>
+                </div>
+              ` : ""}
+            ` : '<div style="font-size:12px;color:var(--muted);">Abra o Codex CLI ao menos uma vez para sincronizar o limite oficial.</div>'}
+          </div>
+        `;
+      }
+
+      document.getElementById("barsChart").innerHTML = barsHtml || '<div style="color:var(--muted);">Nenhuma conta detectada.</div>';
 
       // Donut SVG
       const remA = Math.round((agy[0]?.gemini_weekly?.remaining_pct) || 0);
@@ -1289,6 +1344,8 @@
           week: a.week_conversations || 0,
           color: colors[idx % 2],
         })),
+        { name: "Claude Code (msgs)", day: claude.day_messages || 0, week: claude.week_messages || 0, color: "#d97757" },
+        { name: "OpenAI Codex (sessoes)", day: codex.day_sessions || 0, week: codex.week_sessions || 0, color: "#76c494" },
         { name: "OpenCode (msgs)", day: oc.day_messages || 0, week: oc.week_messages || 0, color: "#a78bfa" },
       ];
       const maxVal = Math.max(1, ...actItems.map(x => Math.max(x.day, x.week)));
@@ -1338,6 +1395,41 @@
           `;
         }).join("");
 
+        const cl = m.claude_code || {};
+        const clCard = `
+          <div class="card" style="margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Claude Code (${esc((cl.subscription_type || "free").toUpperCase())})</strong>
+              <span class="tag ${cl.paid ? "claude" : ""}">${esc(cl.last_model || "claude")}</span>
+            </div>
+            <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
+              Janela 5h (est.): <strong style="color:#fff;">${Math.round(cl.window_5h_est_remaining_pct ?? 100)}%</strong> livre (${cl.window_5h_messages || 0} msgs)<br>
+              Hoje: <strong style="color:#fff;">${cl.day_messages || 0}</strong> msgs (${(cl.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Semana: <strong style="color:#fff;">${cl.week_messages || 0}</strong> msgs (${(cl.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Sess&otilde;es totais: ${cl.total_sessions || 0}
+            </div>
+          </div>
+        `;
+
+        const cx = m.codex || {};
+        const cxp = cx.primary || {};
+        const cxs = cx.secondary || {};
+        const cxCard = `
+          <div class="card" style="margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>OpenAI Codex (${esc((cx.plan_type || "free").toUpperCase())})</strong>
+              <span class="tag ${cx.quota_ok ? "ok" : "warn"}">${cx.quota_ok ? "Oficial" : "Sem cota"}</span>
+            </div>
+            <div class="mono" style="font-size:12.5px;color:var(--text-soft);line-height:1.7;">
+              ${cx.quota_ok ? `${esc(cxp.window_label || "Janela")}: <strong style="color:#fff;">${Math.round(cxp.remaining_pct ?? 100)}%</strong> livre (${esc(cxp.countdown || "—")})<br>` : "Cota: execute o Codex CLI para ler.<br>"}
+              ${cxs.window_minutes ? `${esc(cxs.window_label || "Secundaria")}: <strong style="color:#fff;">${Math.round(cxs.remaining_pct ?? 100)}%</strong> livre (${esc(cxs.countdown || "—")})<br>` : ""}
+              Hoje: <strong style="color:#fff;">${cx.day_sessions || 0}</strong> sess&otilde;es (${(cx.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Semana: <strong style="color:#fff;">${cx.week_sessions || 0}</strong> sess&otilde;es (${(cx.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Sess&otilde;es totais: ${cx.total_sessions || 0}
+            </div>
+          </div>
+        `;
+
         const oc = m.opencode || {};
         const ocCard = `
           <div class="card" style="margin-bottom:0;">
@@ -1353,7 +1445,7 @@
             </div>
           </div>
         `;
-        document.getElementById("cliAccountsGrid").innerHTML = agyCards + ocCard;
+        document.getElementById("cliAccountsGrid").innerHTML = agyCards + clCard + cxCard + ocCard;
 
         const wins = m.active_windows || [];
         document.getElementById("activeWinsCount").textContent = wins.length + (wins.length === 1 ? " ativo" : " ativos");
@@ -1654,6 +1746,28 @@
       } catch (e) {}
     }
 
+    const PROV_LABELS = {
+      gemini_api: "Antigravity / Gemini API",
+      gemini_cli: "Antigravity / Gemini CLI",
+      claude_code: "Claude Code (Anthropic)",
+      openai_codex: "OpenAI / Codex GPT",
+      openai_gpt: "OpenAI / Codex GPT",
+      deepseek_api: "DeepSeek API",
+      opencode_cli: "OpenCode CLI",
+      ollama: "Ollama Local",
+    };
+
+    function showAccStatus(msg, isErr = false) {
+      const el = document.getElementById("accStatusMsg");
+      if (!el) return;
+      el.style.display = "block";
+      el.style.background = isErr ? "rgba(239,68,68,0.14)" : "rgba(34,197,94,0.14)";
+      el.style.border = isErr ? "1px solid rgba(239,68,68,0.45)" : "1px solid rgba(34,197,94,0.4)";
+      el.style.color = isErr ? "#fca5a5" : "#86efac";
+      el.textContent = msg;
+      setTimeout(() => { el.style.display = "none"; }, 4500);
+    }
+
     async function loadManagedAccounts() {
       try {
         const resp = await fetch("/v1/accounts/manage", { headers });
@@ -1667,7 +1781,7 @@
           <tr>
             <td class="mono">${esc(a.account_id)}</td>
             <td><strong>${esc(a.label)}</strong></td>
-            <td><span class="tag">${esc(a.provider_type)}</span></td>
+            <td><span class="tag">${esc(PROV_LABELS[a.provider_type] || a.provider_type)}</span></td>
             <td class="mono">${Number(a.weekly_token_limit || 0).toLocaleString("pt-BR")} tok</td>
             <td><button class="btn err" style="padding:4px 10px;font-size:12px;" onclick="deleteAccountUI('${esc(a.account_id)}')">Remover</button></td>
           </tr>
@@ -1680,22 +1794,44 @@
       const label = document.getElementById("accLabel").value.trim();
       const prov = document.getElementById("accProv").value;
       const wlim = parseInt(document.getElementById("accLimit").value.trim() || "5000000", 10);
-      if (!id || !label) return;
-      await fetch("/v1/accounts/manage", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ account_id: id, label, provider_type: prov, daily_token_limit: Math.round(wlim / 5), weekly_token_limit: wlim }),
-      });
-      document.getElementById("accId").value = "";
-      document.getElementById("accLabel").value = "";
-      loadManagedAccounts();
-      refreshAll();
+      if (!id || !label) {
+        showAccStatus("Preencha o ID e o Nome/E-mail da conta.", true);
+        return;
+      }
+      try {
+        const resp = await fetch("/v1/accounts/manage", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ account_id: id, label, provider_type: prov, daily_token_limit: Math.round(wlim / 5), weekly_token_limit: wlim }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          showAccStatus("Erro ao salvar conta: " + (data.detail || resp.statusText), true);
+          return;
+        }
+        document.getElementById("accId").value = "";
+        document.getElementById("accLabel").value = "";
+        showAccStatus("Conta '" + label + "' salva com sucesso!");
+        loadManagedAccounts();
+        refreshAll();
+      } catch (e) {
+        showAccStatus("Falha de conexao ao salvar conta: " + String(e), true);
+      }
     }
 
     async function deleteAccountUI(id) {
-      await fetch("/v1/accounts/manage/" + encodeURIComponent(id), { method: "DELETE", headers });
-      loadManagedAccounts();
-      refreshAll();
+      try {
+        const resp = await fetch("/v1/accounts/manage/" + encodeURIComponent(id), { method: "DELETE", headers });
+        if (!resp.ok) {
+          showAccStatus("Erro ao remover conta.", true);
+          return;
+        }
+        showAccStatus("Conta '" + id + "' removida.");
+        loadManagedAccounts();
+        refreshAll();
+      } catch (e) {
+        showAccStatus("Falha ao remover conta.", true);
+      }
     }
 
     const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));

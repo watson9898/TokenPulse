@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from omnirouter.config import AppConfig, SecretStore, load_config
 from omnirouter.core.router import OmniRouterEngine
-from omnirouter.domain.enums import ExecutionMode
+from omnirouter.domain.enums import ExecutionMode, normalize_provider_type
 from omnirouter.domain.models import (
     ApprovalRequest,
     ConsentSetupPayload,
@@ -161,8 +161,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.2",
-        version="2.2.0",
+        title="TokenPulse v2.9",
+        version="2.9.0",
         description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
         lifespan=lifespan,
     )
@@ -435,6 +435,13 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", body.account_id.strip().lower()).strip("_")
         if not slug:
             raise HTTPException(status_code=400, detail="ID de conta invalido.")
+        try:
+            prov_enum = normalize_provider_type(body.provider_type)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Provedor invalido: '{body.provider_type}'.",
+            ) from exc
         c: AppConfig = state["cfg"]
         qpath = c.project_root / "config" / "quotas.yaml"
         qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
@@ -443,11 +450,11 @@ def create_app(project_root: Path | None = None) -> FastAPI:
             "account_id": slug,
             "label": body.label.strip() or slug,
             "enabled": True,
-            "provider_type": body.provider_type,
+            "provider_type": prov_enum.value,
             "api_key_env": f"{slug.upper()}_API_KEY",
             "cli_profile_dir": f".profiles/{slug}",
-            "daily_token_limit": int(body.daily_token_limit),
-            "weekly_token_limit": int(body.weekly_token_limit),
+            "daily_token_limit": max(1, int(body.daily_token_limit)),
+            "weekly_token_limit": max(1, int(body.weekly_token_limit)),
             "daily_request_limit": 500,
             "weekly_request_limit": 2500,
             "rpm_limit": 15,
@@ -482,6 +489,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         state["secrets"] = new_secrets
         state["engine"].config = new_cfg
         state["engine"].secrets = new_secrets
+        await state["repo"].delete_account(account_id)
         return {"ok": True, "accounts": accs}
 
     @app.get("/v1/arsenal")

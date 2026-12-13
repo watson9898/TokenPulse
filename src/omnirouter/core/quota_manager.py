@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from omnirouter.config import AppConfig
-from omnirouter.domain.enums import CircuitState, ComplexityTier, ProviderType
+from omnirouter.domain.enums import CircuitState, ComplexityTier, ProviderType, normalize_provider_type
 from omnirouter.domain.models import AccountTelemetry
 from omnirouter.storage.repositories import Repository
 
@@ -111,12 +111,17 @@ class QuotaManager:
             r_used = int(usage["minute_requests"])
 
             li = compute_load_index(w_used, w_lim, d_used, d_lim, r_used, r_lim)
+            try:
+                prov_type = normalize_provider_type(row["provider_type"])
+            except ValueError:
+                prov_type = ProviderType.GEMINI_API
+
             telemetry.append(
                 AccountTelemetry(
                     account_id=acc_id,
                     label=row["label"],
                     enabled=bool(row["enabled"]),
-                    provider_type=ProviderType(row["provider_type"]),
+                    provider_type=prov_type,
                     daily_tokens_used=d_used,
                     daily_token_limit=d_lim,
                     weekly_tokens_used=w_used,
@@ -143,6 +148,7 @@ class QuotaManager:
         estimated_completion_tokens: int,
         exclude_accounts: set[str] | None = None,
         force_account_id: str | None = None,
+        allowed_providers: set[ProviderType] | None = None,
     ) -> tuple[AccountTelemetry, int]:
         """Seleciona a conta com menor indice de carga Li e reserva tokens atomicamente."""
         excluded = exclude_accounts or set()
@@ -152,6 +158,8 @@ class QuotaManager:
 
             for acc in telemetry:
                 if not acc.enabled:
+                    continue
+                if allowed_providers and acc.provider_type not in allowed_providers:
                     continue
                 if acc.account_id in excluded:
                     continue
