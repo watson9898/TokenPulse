@@ -476,6 +476,10 @@
           <span style="color:var(--muted);">Atualiza&ccedil;&atilde;o</span>
           <span id="lastUpdate" class="mono" style="color:var(--muted);">--:--:--</span>
         </div>
+        <div style="display:flex;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--border);">
+          <button class="btn primary" style="flex:1;padding:6px 8px;font-size:11.5px;justify-content:center;" onclick="document.getElementById('supportModal').style.display='flex'">&#9829; Apoiar</button>
+          <a href="https://github.com/watson9898?tab=repositories" target="_blank" rel="noopener" class="btn" style="flex:1;padding:6px 8px;font-size:11.5px;justify-content:center;text-decoration:none;">Projetos</a>
+        </div>
       </div>
     </aside>
 
@@ -740,6 +744,29 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Modal Apoiar Projeto & Sobre o Autor -->
+  <div id="supportModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
+    <div class="card" style="max-width:500px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
+      <div class="card-header">
+        <h3 class="card-title">&#9829; Apoie o TokenPulse &amp; Outros Projetos</h3>
+        <button class="btn" style="padding:4px 10px;" onclick="document.getElementById('supportModal').style.display='none'">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-soft);line-height:1.6;margin-top:0;">
+        O <strong>TokenPulse</strong> e os demais aplicativos e jogos do autor s&atilde;o <strong>100% gratuitos e sem an&uacute;ncios</strong>. Se este projeto economizou seus tokens ou facilitou seu dia a dia, considere apoiar ou deixar uma estrela no GitHub!
+      </p>
+      <div class="inset" style="margin:12px 0;font-size:12.5px;line-height:1.7;">
+        <div><strong style="color:var(--claude);">Criado por:</strong> Watson Lopes</div>
+        <div><strong style="color:var(--claude);">Forma&ccedil;&atilde;o:</strong> Ci&ecirc;ncias Cont&aacute;beis &amp; Engenharia El&eacute;trica (10&ordm; per&iacute;odo)</div>
+        <div><strong style="color:var(--claude);">Contato / Apoio:</strong> <span class="mono">watsonlopes98@gmail.com</span></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn ok" onclick="copyCmd(this, 'watsonlopes98@gmail.com')">Copiar E-mail / Contato</button>
+        <a href="https://github.com/watson9898/TokenPulse" target="_blank" rel="noopener" class="btn primary" style="text-decoration:none;">&#9733; Estrela no GitHub</a>
+        <a href="https://github.com/watson9898?tab=repositories" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">Ver Jogos &amp; Apps Gr&aacute;tis</a>
+      </div>
+    </div>
   </div>
 
   <script>

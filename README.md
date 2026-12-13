@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Central Windows 11 + Claude Code de Monitoramento de Cotas, Roteamento Multi-IA e Economia de Tokens (FinOps)</strong><br />
-  Integra <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenCode / DeepSeek</strong> e <strong>Ollama Local</strong> via MCP (<code>tokenpulse-mcp</code>).
+  100% gratuito, completo e sem an&uacute;ncios &bull; Integra <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenCode / DeepSeek</strong> e <strong>Ollama Local</strong> via MCP (<code>tokenpulse-mcp</code>).
 </p>
 
 ---
@@ -41,3 +41,22 @@
 
 ## Desinstalacao
 Remova normalmente pelo **Painel de Controle -> Programas e Recursos -> TokenPulse**, ou execute `scripts\uninstall_tokenpulse.ps1`.
+
+---
+
+## Apoie este Projeto (100% Gratuito & Sem Anuncios)
+
+Este projeto e totalmente **gratuito e completo** — nenhuma funcionalidade e bloqueada atras de planos pagos.
+Se o **TokenPulse** ajudou voce a economizar tokens ou melhorar sua produtividade:
+
+- Deixe uma **estrela (`Star`)** no repositorio para ajudar mais pessoas a encontrarem o projeto.
+- Apoie o desenvolvimento voluntariamente ou entre em contato para projetos e consultorias: **`watsonlopes98@gmail.com`**
+- Conheca tambem os **outros aplicativos e jogos 100% sem anuncios** disponiveis no meu perfil: [github.com/watson9898](https://github.com/watson9898?tab=repositories)
+
+## Sobre o Autor
+
+Criado por **Watson Lopes**
+- **Ciencias Contabeis** (foco em FinOps, controle de custos e eficiencia)
+- **Engenharia Eletrica — 10o periodo** (automacao, sistemas, CAD/impressao 3D e desenvolvimento de software/apps)
+- **Contato / Projetos / Apoio:** `watsonlopes98@gmail.com`
+- **GitHub:** [github.com/watson9898](https://github.com/watson9898)
