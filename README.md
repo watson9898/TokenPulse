@@ -2,7 +2,13 @@
   <img src="assets/central_ia.png" alt="TokenPulse" width="110" />
 </p>
 
-<h1 align="center">TokenPulse v2.5</h1>
+<h1 align="center">TokenPulse v2.7</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/pytest-11%20passed-76C494" alt="pytest 11 passed" />
+  <img src="https://img.shields.io/badge/Windows%2011-Fluent%20%2B%20Claude%20Matte-D97757" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT%20%28100%25%20Gr%C3%A1tis%29-76C494" alt="MIT Free" />
+</p>
 
 <p align="center">
   <strong>Central Windows 11 + Claude Code de Monitoramento de Cotas, Roteamento Multi-IA e Economia de Tokens (FinOps)</strong><br />

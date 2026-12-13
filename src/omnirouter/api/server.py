@@ -70,6 +70,14 @@ class ApplyOllamaBody(BaseModel):
     num_ctx: int = 2048
 
 
+class AccountManageBody(BaseModel):
+    account_id: str
+    label: str
+    provider_type: str = "gemini_api"
+    daily_token_limit: int = 1000000
+    weekly_token_limit: int = 5000000
+
+
 def _recommend_ollama_for_hardware(p: HardwareProfile) -> dict[str, Any]:
     vram = float(p.vram_gb or 0.0)
     ram = float(p.ram_gb or 8.0)
@@ -408,6 +416,73 @@ def create_app(project_root: Path | None = None) -> FastAPI:
             "classifier_model": new_cfg.classifier_ollama_model,
             "num_ctx": new_cfg.ollama_num_ctx,
         }
+
+    @app.get("/v1/accounts/manage")
+    async def api_accounts_list(_auth: None = Depends(require_auth)) -> list[dict[str, Any]]:
+        import yaml
+
+        qpath = state["cfg"].project_root / "config" / "quotas.yaml"
+        qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
+        return list(qdata.get("accounts") or [])
+
+    @app.post("/v1/accounts/manage")
+    async def api_accounts_upsert(
+        body: AccountManageBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        import re
+        import yaml
+
+        slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", body.account_id.strip().lower()).strip("_")
+        if not slug:
+            raise HTTPException(status_code=400, detail="ID de conta invalido.")
+        c: AppConfig = state["cfg"]
+        qpath = c.project_root / "config" / "quotas.yaml"
+        qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
+        accs = [a for a in (qdata.get("accounts") or []) if a.get("account_id") != slug]
+        accs.append({
+            "account_id": slug,
+            "label": body.label.strip() or slug,
+            "enabled": True,
+            "provider_type": body.provider_type,
+            "api_key_env": f"{slug.upper()}_API_KEY",
+            "cli_profile_dir": f".profiles/{slug}",
+            "daily_token_limit": int(body.daily_token_limit),
+            "weekly_token_limit": int(body.weekly_token_limit),
+            "daily_request_limit": 500,
+            "weekly_request_limit": 2500,
+            "rpm_limit": 15,
+            "tpm_limit": 250000,
+        })
+        qdata["accounts"] = accs
+        qpath.write_text(yaml.safe_dump(qdata, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        new_cfg, new_secrets = load_config(c.project_root)
+        state["cfg"] = new_cfg
+        state["secrets"] = new_secrets
+        state["engine"].config = new_cfg
+        state["engine"].secrets = new_secrets
+        await state["repo"].upsert_accounts(new_cfg.accounts)
+        return {"ok": True, "accounts": accs}
+
+    @app.delete("/v1/accounts/manage/{account_id}")
+    async def api_accounts_delete(
+        account_id: str, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        import yaml
+
+        c: AppConfig = state["cfg"]
+        qpath = c.project_root / "config" / "quotas.yaml"
+        qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
+        accs = [a for a in (qdata.get("accounts") or []) if a.get("account_id") != account_id]
+        qdata["accounts"] = accs
+        qpath.write_text(yaml.safe_dump(qdata, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        new_cfg, new_secrets = load_config(c.project_root)
+        state["cfg"] = new_cfg
+        state["secrets"] = new_secrets
+        state["engine"].config = new_cfg
+        state["engine"].secrets = new_secrets
+        return {"ok": True, "accounts": accs}
 
     @app.get("/v1/arsenal")
     async def api_arsenal(_auth: None = Depends(require_auth)) -> dict[str, Any]:

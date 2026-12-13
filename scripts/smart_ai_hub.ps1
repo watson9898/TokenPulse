@@ -130,9 +130,9 @@ foreach ($a in $accounts) {
         $options += [PSCustomObject]@{ num = $idx; kind = "agy"; data = $a }
     }
 }
-if ($hasClaude)   { $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "claude"; data = $null } }
-if ($hasOpenCode) { $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "opencode"; data = $null } }
-if ($hasOllama)   { $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "ollama"; data = $null } }
+$options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "claude"; data = $null }
+$options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "opencode"; data = $null }
+$options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "ollama"; data = $null }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "dashboard"; data = $null }
 $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "arsenal"; data = $null }
 
@@ -171,17 +171,19 @@ foreach ($opt in $options) {
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "claude" {
-            Write-Host "    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Claude Code${RST}      ${C_SAND}— Sonnet → Haiku fallback (Auto-Economia)${RST}"
+            $cTag = if ($hasClaude) { "${C_SAGE}[PRONTO]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
+            Write-Host "    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Claude Code${RST}      ${C_SAND}— Sonnet → Haiku fallback (Auto-Economia)${RST}  $cTag"
             Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Protege sua cota Opus por padrao • use /model quando precisar de maxima potencia${RST}"
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "opencode" {
-            Write-Host "    ${C_MUTED}│${RST}   ${C_LAV}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}OpenCode CLI${RST}     ${C_SAND}— $ocModel${RST}"
+            $ocTag = if ($hasOpenCode) { "${C_SAGE}[PRONTO]${RST}" } else { "${C_AMBER}[Instalar 1-clique]${RST}" }
+            Write-Host "    ${C_MUTED}│${RST}   ${C_LAV}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}OpenCode CLI${RST}     ${C_SAND}— $ocModel${RST}  $ocTag"
             Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Hoje: $ocDay msgs  •  Semana: $ocWeek msgs  •  Otimo para scripts e codigo rotineiro${RST}"
             Write-Host "    ${C_MUTED}│${RST}"
         }
         "ollama" {
-            $stTxt = if ($ollamaOnline) { "${C_SAGE}${BOLD}ONLINE${RST}" } else { "${C_AMBER}PARADO${RST}" }
+            $stTxt = if (-not $hasOllama) { "${C_AMBER}Instalar 1-clique${RST}" } elseif ($ollamaOnline) { "${C_SAGE}${BOLD}ONLINE${RST}" } else { "${C_AMBER}PARADO${RST}" }
             Write-Host "    ${C_MUTED}│${RST}   ${C_OLLAMA}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Ollama Local${RST}     ${C_SAND}— $ollamaModel${RST}  [$stTxt]"
             Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}100% gratis na sua GPU/RAM • ideal para SEO, textos em lote e resumo de logs${RST}"
             Write-Host "    ${C_MUTED}│${RST}"
@@ -216,13 +218,25 @@ switch ($selected.kind) {
         & $AgyExe --dangerously-skip-permissions --effort $effort
     }
     "claude" {
+        if (-not $hasClaude) {
+            Write-Host "`n    ${C_CLAUDE}▶ Instalando Claude Code CLI via npm...${RST}`n"
+            & npm install -g @anthropic-ai/claude-code
+        }
         if (Test-Path $SmartClaudePs1) { & $SmartClaudePs1 } else { & claude --model sonnet --fallback-model haiku --effort medium }
     }
     "opencode" {
+        if (-not $hasOpenCode) {
+            Write-Host "`n    ${C_LAV}▶ Instalando OpenCode CLI via npm...${RST}`n"
+            & npm install -g opencode-ai
+        }
         Write-Host "`n    ${C_LAV}▶ Abrindo OpenCode CLI (DeepSeek)...${RST}`n"
         & opencode
     }
     "ollama" {
+        if (-not $hasOllama) {
+            Write-Host "`n    ${C_SAGE}▶ Instalando Ollama Local via winget...${RST}`n"
+            & winget install -e --id Ollama.Ollama --accept-package-agreements --accept-source-agreements
+        }
         if (Test-Path $OllamaCliPs1) { & $OllamaCliPs1 } else { & ollama run $ollamaModel }
     }
     "dashboard" {

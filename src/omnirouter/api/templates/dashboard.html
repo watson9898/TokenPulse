@@ -416,7 +416,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.6 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.7 &bull; Win11 &amp; Claude Matte</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
@@ -642,6 +642,31 @@
       <!-- VIEW 2: COTAS & CONTAS -->
       <section id="view-quotas" class="view">
         <div id="cliAccountsGrid" class="grid3"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Gerenciar Contas &amp; Provedores (sem editar YAML)</h3>
+              <div class="card-hint">Cadastre novas contas Antigravity/Gemini, DeepSeek ou perfis locais direto pela interface.</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1.6fr 1fr 1fr auto;gap:10px;align-items:center;margin-bottom:14px;">
+            <input id="accId" type="text" placeholder="ID (ex: account_c)" />
+            <input id="accLabel" type="text" placeholder="Nome / E-mail (ex: Conta C Trabalho)" />
+            <select id="accProv" style="background:var(--bg-inset);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:10px;font-size:13px;">
+              <option value="gemini_api">Antigravity / Gemini</option>
+              <option value="deepseek">DeepSeek / OpenCode</option>
+              <option value="ollama">Ollama Local</option>
+            </select>
+            <input id="accLimit" type="text" value="5000000" placeholder="Limite semanal" />
+            <button class="btn primary" onclick="addAccountUI()">+ Adicionar</button>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Conta / R&oacute;tulo</th><th>Provedor</th><th>Limite Semanal</th><th>A&ccedil;&atilde;o</th></tr></thead>
+            <tbody id="managedAccountsBody"><tr><td colspan="5" style="color:var(--muted);">Carregando contas...</td></tr></tbody>
+          </table>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <div>
@@ -1605,11 +1630,56 @@
       } catch (e) {}
     }
 
+    async function loadManagedAccounts() {
+      try {
+        const resp = await fetch("/v1/accounts/manage", { headers });
+        const accs = await resp.json();
+        const body = document.getElementById("managedAccountsBody");
+        if (!accs || !accs.length) {
+          body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Nenhuma conta cadastrada.</td></tr>';
+          return;
+        }
+        body.innerHTML = accs.map(a => `
+          <tr>
+            <td class="mono">${esc(a.account_id)}</td>
+            <td><strong>${esc(a.label)}</strong></td>
+            <td><span class="tag">${esc(a.provider_type)}</span></td>
+            <td class="mono">${Number(a.weekly_token_limit || 0).toLocaleString("pt-BR")} tok</td>
+            <td><button class="btn err" style="padding:4px 10px;font-size:12px;" onclick="deleteAccountUI('${esc(a.account_id)}')">Remover</button></td>
+          </tr>
+        `).join("");
+      } catch (e) {}
+    }
+
+    async function addAccountUI() {
+      const id = document.getElementById("accId").value.trim();
+      const label = document.getElementById("accLabel").value.trim();
+      const prov = document.getElementById("accProv").value;
+      const wlim = parseInt(document.getElementById("accLimit").value.trim() || "5000000", 10);
+      if (!id || !label) return;
+      await fetch("/v1/accounts/manage", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ account_id: id, label, provider_type: prov, daily_token_limit: Math.round(wlim / 5), weekly_token_limit: wlim }),
+      });
+      document.getElementById("accId").value = "";
+      document.getElementById("accLabel").value = "";
+      loadManagedAccounts();
+      refreshAll();
+    }
+
+    async function deleteAccountUI(id) {
+      await fetch("/v1/accounts/manage/" + encodeURIComponent(id), { method: "DELETE", headers });
+      loadManagedAccounts();
+      refreshAll();
+    }
+
     const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
     sse.onmessage = () => { refreshAll(); loadSavingsHistory(); };
     refreshCliMonitor().then(() => refreshAll());
     loadHardware();
     loadArsenal();
+    loadManagedAccounts();
     loadSavingsHistory("day");
     setInterval(refreshAll, 15000);
     setInterval(refreshCliMonitor, 6000);
