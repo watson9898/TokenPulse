@@ -11,29 +11,28 @@ $AgyExe = Join-Path $env:LOCALAPPDATA "agy\bin\agy.exe"
 $SmartClaudePs1 = Join-Path $ProjectRoot "scripts\smart_claude.ps1"
 $OllamaCliPs1 = Join-Path $ProjectRoot "scripts\ollama_cli.ps1"
 $LaunchTpVbs = Join-Path $ProjectRoot "scripts\launch_tokenpulse.vbs"
+$BannerAns = Join-Path $ProjectRoot "assets\banner_3ias.ans"
 
-# ANSI TrueColor (paleta calma low-eye-strain: fundo #111520 + Claude Terracotta + Antigravity Cyan + Ollama Pearl)
+# Paleta Claude Code Fosca & Calma (Laranja Terracota + Bege Fosco + Carvao Quente #171513)
 $ESC = [char]27
 $RST = "$ESC[0m"
 $BOLD = "$ESC[1m"
-$DIM = "$ESC[2m"
-$C_TEXT   = "$ESC[38;2;226;232;240m"   # #E2E8F0 texto principal suave
-$C_SOFT   = "$ESC[38;2;148;163;184m"   # #94A3B8 legenda calma
-$C_MUTED  = "$ESC[38;2;100;116;139m"   # #64748B divisores
-$C_CLAUDE = "$ESC[38;2;224;137;104m"   # #E08968 Claude terracota quente
-$C_AGY    = "$ESC[38;2;96;165;250m"    # #60A5FA Antigravity azul calmo
-$C_CYAN   = "$ESC[38;2;56;189;248m"    # #38BDF8 pico cristal
-$C_OLLAMA = "$ESC[38;2;241;245;249m"   # #F1F5F9 lhama branca
-$C_MINT   = "$ESC[38;2;110;231;183m"   # #6EE7B7 menta calma (OK)
-$C_AMBER  = "$ESC[38;2;251;191;36m"    # #FBBF24 ambar suave (atencao)
-$C_CORAL  = "$ESC[38;2;248;113;113m"   # #F87171 coral suave (critico)
-$C_PURPLE = "$ESC[38;2;167;139;250m"   # #A78BFA lavanda DeepSeek
+$C_BEIGE  = "$ESC[38;2;239;231;218m"   # #EFE7DA bege fosco principal
+$C_SAND   = "$ESC[38;2;204;190;170m"   # #CCBEAA bege medio calmo
+$C_MUTED  = "$ESC[38;2;138;126;112m"   # #8A7E70 bordas / divisores
+$C_CLAUDE = "$ESC[38;2;217;119;87m"    # #D97757 laranja fosco Claude Code
+$C_AMBER  = "$ESC[38;2;232;169;104m"   # #E8A968 ambar quente suave
+$C_AGY    = "$ESC[38;2;126;184;232m"   # #7EB8E8 azul suave Antigravity
+$C_OLLAMA = "$ESC[38;2;245;240;232m"   # #F5F0E8 marfim Ollama
+$C_SAGE   = "$ESC[38;2;118;196;148m"   # #76C494 verde salvia calmo (OK)
+$C_CORAL  = "$ESC[38;2;224;114;104m"   # #E07268 coral fosco (critico)
+$C_LAV    = "$ESC[38;2;180;156;224m"   # #B49CE0 lavanda fosca DeepSeek
 
 function Format-Bar([int]$pct) {
     $clamped = [math]::Max(0, [math]::Min(100, $pct))
-    $filled = [int][math]::Round($clamped / 10.0)
-    $empty = 10 - $filled
-    $col = if ($clamped -ge 55) { $C_MINT } elseif ($clamped -ge 25) { $C_AMBER } else { $C_CORAL }
+    $filled = [int][math]::Round($clamped / 5.0)   # 20 blocos para destaque grande
+    $empty = 20 - $filled
+    $col = if ($clamped -ge 55) { $C_SAGE } elseif ($clamped -ge 25) { $C_AMBER } else { $C_CORAL }
     return "$col" + ([string]::new([char]0x2588, $filled)) + "$C_MUTED" + ([string]::new([char]0x2591, $empty)) + "$RST"
 }
 
@@ -50,13 +49,11 @@ function Get-TokenPulseData {
     return $res
 }
 
-# Descobre dinamicamente o que esta instalado na maquina
 $hasAgy = Test-Path $AgyExe
 $hasClaude = [bool](Get-Command claude -ErrorAction SilentlyContinue)
 $hasOpenCode = [bool](Get-Command opencode -ErrorAction SilentlyContinue)
 $hasOllama = [bool](Get-Command ollama -ErrorAction SilentlyContinue)
 
-# Descobre perfil secundario do Antigravity (se existir)
 $profilesRoot = Join-Path $env:USERPROFILE ".agy-profiles"
 $secondaryProfile = $null
 if (Test-Path $profilesRoot) {
@@ -102,7 +99,6 @@ if ($data.status) {
     if ($data.status.mode) { $tpMode = $data.status.mode }
 }
 
-# Monta lista dinamica de opcoes disponiveis
 $options = @()
 $bestAgyIdx = -1; $bestScore = -1
 foreach ($a in $accounts) {
@@ -120,60 +116,63 @@ $options += [PSCustomObject]@{ num = ($options.Count + 1); kind = "dashboard"; d
 $defaultNum = if ($bestAgyIdx -gt 0) { $bestAgyIdx } else { 1 }
 
 if ($DryRun) {
-    Write-Output "HUB_V23_OK: options=$($options.Count) default=$defaultNum agy=$($accounts.Count) claude=$hasClaude opencode=$hasOpenCode ollama=$hasOllama ollamaOnline=$ollamaOnline saved=$savedTok"
+    Write-Output "HUB_V24_OK: options=$($options.Count) default=$defaultNum agy=$($accounts.Count) claude=$hasClaude opencode=$hasOpenCode ollama=$hasOllama banner=$(Test-Path $BannerAns)"
     exit 0
 }
 
-# Aplica cor de fundo calma no terminal via OSC 11 (#111520) e limpa tela
-Write-Host -NoNewline "$ESC]11;#111520$ESC\"
+# Fundo fosco quente (#171513) e limpa tela
+Write-Host -NoNewline "$ESC]11;#171513$ESC\"
 Clear-Host
 
-# Banner dos 3 Mascotes: Claude (terracota) + Montanha Antigravity (azul-ciano) + Ollama (lhama branca)
 Write-Host ""
-Write-Host "    ${C_CLAUDE}  ▄████▄  ${RST}      ${C_CYAN}     ▲     ${RST}      ${C_OLLAMA}  ▄  ▄  ${RST}    ${BOLD}${C_TEXT}TokenPulse${RST} ${C_SOFT}v2.3${RST}"
-Write-Host "    ${C_CLAUDE} ▐█▀██▀█▌ ${RST}      ${C_AGY}    ◢█◣    ${RST}      ${C_OLLAMA} ▐█▄▄█▌ ${RST}    ${C_CLAUDE}Claude${RST} ${C_MUTED}•${RST} ${C_AGY}Antigravity${RST} ${C_MUTED}•${RST} ${C_OLLAMA}Ollama${RST} ${C_MUTED}•${RST} ${C_PURPLE}DeepSeek${RST}"
-Write-Host "    ${C_CLAUDE}  ▀████▀  ${RST}      ${C_AGY}   ◢███◣   ${RST}      ${C_OLLAMA} ▐█▀▀█▌ ${RST}    ${C_SOFT}Modo:${RST} ${C_MINT}${BOLD}$tpMode${RST}  ${C_MUTED}|${RST}  ${C_SOFT}Economia:${RST} ${C_CLAUDE}${BOLD}$($savedTok.ToString('N0')) tokens${RST}"
-Write-Host "    ${C_CLAUDE}   ▌  ▐   ${RST}      ${C_CYAN} ◢███████◣ ${RST}      ${C_OLLAMA}  ████  ${RST}    ${C_MUTED}Tema Conforto Visual • Economia Multi-IA Ativa${RST}"
+if (Test-Path $BannerAns) {
+    Get-Content -Path $BannerAns -Encoding UTF8 | ForEach-Object { Write-Host $_ }
+}
 Write-Host ""
-Write-Host "  ${C_MUTED}╭──────────────────────────────────────────────────────────────────────────╮${RST}"
+Write-Host "      ${C_CLAUDE}${BOLD}CLAUDE CODE${RST}          ${C_AGY}${BOLD}★  ANTIGRAVITY  ★${RST}          ${C_OLLAMA}${BOLD}OLLAMA LOCAL${RST}"
+Write-Host "      ${C_MUTED}──────────────────────────────────────────────────────────────────────────────────────${RST}"
+Write-Host "      ${BOLD}${C_BEIGE}TokenPulse v2.4${RST}  ${C_MUTED}•${RST}  ${C_SAND}Modo:${RST} ${C_CLAUDE}${BOLD}$tpMode${RST}  ${C_MUTED}•${RST}  ${C_SAND}Tokens Economizados:${RST} ${C_SAGE}${BOLD}$($savedTok.ToString('N0'))${RST}  ${C_MUTED}•${RST}  ${C_SAND}Paleta Conforto Fosco${RST}"
+Write-Host ""
+Write-Host "    ${C_MUTED}╭────────────────────────────────────────────────────────────────────────────────────────────╮${RST}"
 
 foreach ($opt in $options) {
     $n = $opt.num
     switch ($opt.kind) {
         "agy" {
             $a = $opt.data
-            $recTag = if ($n -eq $bestAgyIdx) { " ${C_MINT}${BOLD}★ RECOMENDADA${RST}" } else { "" }
+            $recTag = if ($n -eq $bestAgyIdx) { "   ${C_CLAUDE}${BOLD}★ RECOMENDADA AGORA${RST}" } else { "" }
             $bar5 = Format-Bar $a.r5
             $barW = Format-Bar $a.rw
-            Write-Host ("  ${C_MUTED}│${RST}  ${C_AGY}${BOLD}[$n]${RST} ${C_TEXT}${BOLD}Antigravity${RST} ${C_SOFT}— $($a.label)${RST}$recTag")
-            Write-Host ("  ${C_MUTED}│${RST}      ${C_SOFT}5h:${RST} $bar5 ${C_TEXT}$($a.r5)%${RST} ${C_MUTED}($($a.c5))${RST}   ${C_SOFT}Semanal:${RST} $barW ${C_TEXT}$($a.rw)%${RST} ${C_MUTED}($($a.cw))${RST}")
-            Write-Host "  ${C_MUTED}│${RST}"
+            Write-Host ("    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Antigravity CLI${RST}  ${C_SAND}— $($a.label)${RST}$recTag")
+            Write-Host ("    ${C_MUTED}│${RST}        ${C_SAND}Janela 5h:${RST} $bar5 ${C_BEIGE}${BOLD}$($a.r5)%${RST} ${C_MUTED}($($a.c5))${RST}")
+            Write-Host ("    ${C_MUTED}│${RST}        ${C_SAND}Semanal  :${RST} $barW ${C_BEIGE}${BOLD}$($a.rw)%${RST} ${C_MUTED}($($a.cw))${RST}")
+            Write-Host "    ${C_MUTED}│${RST}"
         }
         "claude" {
-            Write-Host "  ${C_MUTED}│${RST}  ${C_CLAUDE}${BOLD}[$n]${RST} ${C_TEXT}${BOLD}Claude Code${RST} ${C_SOFT}— Sonnet → Haiku fallback (Auto-Economia)${RST}"
-            Write-Host "  ${C_MUTED}│${RST}      ${C_MUTED}Economiza Opus por padrao; use /model so quando precisar${RST}"
-            Write-Host "  ${C_MUTED}│${RST}"
+            Write-Host "    ${C_MUTED}│${RST}   ${C_CLAUDE}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Claude Code${RST}      ${C_SAND}— Sonnet → Haiku fallback (Auto-Economia)${RST}"
+            Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Protege sua cota Opus por padrao • use /model quando precisar de maxima potencia${RST}"
+            Write-Host "    ${C_MUTED}│${RST}"
         }
         "opencode" {
-            Write-Host "  ${C_MUTED}│${RST}  ${C_PURPLE}${BOLD}[$n]${RST} ${C_TEXT}${BOLD}OpenCode CLI${RST} ${C_SOFT}— $ocModel${RST}"
-            Write-Host "  ${C_MUTED}│${RST}      ${C_MUTED}Hoje: $ocDay msgs  •  Semana: $ocWeek msgs  •  Codigo economico${RST}"
-            Write-Host "  ${C_MUTED}│${RST}"
+            Write-Host "    ${C_MUTED}│${RST}   ${C_LAV}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}OpenCode CLI${RST}     ${C_SAND}— $ocModel${RST}"
+            Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}Hoje: $ocDay msgs  •  Semana: $ocWeek msgs  •  Otimo para scripts e codigo rotineiro${RST}"
+            Write-Host "    ${C_MUTED}│${RST}"
         }
         "ollama" {
-            $stTxt = if ($ollamaOnline) { "${C_MINT}ONLINE${RST}" } else { "${C_AMBER}PARADO${RST}" }
-            Write-Host "  ${C_MUTED}│${RST}  ${C_OLLAMA}${BOLD}[$n]${RST} ${C_TEXT}${BOLD}Ollama Local${RST} ${C_SOFT}— $ollamaModel${RST} [$stTxt]"
-            Write-Host "  ${C_MUTED}│${RST}      ${C_MUTED}100% gratis na sua maquina — ideal para SEO, textos e resumos${RST}"
-            Write-Host "  ${C_MUTED}│${RST}"
+            $stTxt = if ($ollamaOnline) { "${C_SAGE}${BOLD}ONLINE${RST}" } else { "${C_AMBER}PARADO${RST}" }
+            Write-Host "    ${C_MUTED}│${RST}   ${C_OLLAMA}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Ollama Local${RST}     ${C_SAND}— $ollamaModel${RST}  [$stTxt]"
+            Write-Host "    ${C_MUTED}│${RST}        ${C_MUTED}100% gratis na sua GPU/RAM • ideal para SEO, textos em lote e resumo de logs${RST}"
+            Write-Host "    ${C_MUTED}│${RST}"
         }
         "dashboard" {
-            Write-Host "  ${C_MUTED}│${RST}  ${C_CYAN}${BOLD}[$n]${RST} ${C_TEXT}${BOLD}Painel TokenPulse${RST} ${C_SOFT}— Graficos, Cotas & Simulador (Windows 11)${RST}"
+            Write-Host "    ${C_MUTED}│${RST}   ${C_AMBER}${BOLD}[$n]${RST}  ${C_BEIGE}${BOLD}Painel TokenPulse${RST} ${C_SAND}— Dashboard Windows 11 + Graficos & Simulador${RST}"
         }
     }
 }
 
-Write-Host "  ${C_MUTED}╰──────────────────────────────────────────────────────────────────────────╯${RST}"
+Write-Host "    ${C_MUTED}╰────────────────────────────────────────────────────────────────────────────────────────────╯${RST}"
 Write-Host ""
-$pick = Read-Host "  Escolha [1-$($options.Count)] ou Enter para abrir a recomendada [$defaultNum]"
+$pick = Read-Host "    Escolha [1-$($options.Count)] ou pressione Enter para abrir a recomendada [$defaultNum]"
 if (-not $pick -or $pick.Trim() -eq "") { $pick = "$defaultNum" }
 
 $selected = $options | Where-Object { "$($_.num)" -eq $pick.Trim() } | Select-Object -First 1
@@ -183,7 +182,7 @@ switch ($selected.kind) {
     "agy" {
         $a = $selected.data
         $effort = if ($a.score -ge 60) { "medium" } else { "low" }
-        Write-Host "`n  ${C_AGY}▶ Iniciando Antigravity ($($a.label) | effort=$effort)...${RST}`n"
+        Write-Host "`n    ${C_CLAUDE}▶ Abrindo Antigravity ($($a.label) | effort=$effort)...${RST}`n"
         if ($a.id -eq "account_b" -and $secondaryProfile) {
             $env:USERPROFILE = $secondaryProfile
             $env:AGY_CLI_FORCE_FILE_TOKEN_STORAGE = "1"
@@ -194,7 +193,7 @@ switch ($selected.kind) {
         if (Test-Path $SmartClaudePs1) { & $SmartClaudePs1 } else { & claude --model sonnet --fallback-model haiku --effort medium }
     }
     "opencode" {
-        Write-Host "`n  ${C_PURPLE}▶ Iniciando OpenCode CLI (DeepSeek)...${RST}`n"
+        Write-Host "`n    ${C_LAV}▶ Abrindo OpenCode CLI (DeepSeek)...${RST}`n"
         & opencode
     }
     "ollama" {

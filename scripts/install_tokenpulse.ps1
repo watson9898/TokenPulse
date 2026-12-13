@@ -9,7 +9,7 @@ $PywExe      = Join-Path $ProjectRoot ".venv\Scripts\pythonw.exe"
 $PyExe       = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
 $UninstallPs = Join-Path $ProjectRoot "scripts\uninstall_tokenpulse.ps1"
 
-Write-Host "[TokenPulse] Instalando v2.3.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
+Write-Host "[TokenPulse] Instalando v2.4.0 a partir de: $ProjectRoot" -ForegroundColor Cyan
 
 # 1. Garante ambiente virtual e dependencias
 if (-not (Test-Path $PywExe)) {
@@ -31,26 +31,26 @@ $wtSettingsCandidates = @(
 )
 $calmScheme = [ordered]@{
     name                = "TokenPulse Calm"
-    background          = "#111520"
-    foreground          = "#E2E8F0"
-    cursorColor         = "#E08968"
-    selectionBackground = "#26334D"
-    black               = "#1A2030"
-    red                 = "#F87171"
-    green               = "#6EE7B7"
-    yellow              = "#FBBF24"
-    blue                = "#60A5FA"
-    purple              = "#A78BFA"
-    cyan                = "#38BDF8"
-    white               = "#CBD5E1"
-    brightBlack         = "#64748B"
-    brightRed           = "#FCA5A5"
-    brightGreen         = "#A7F3D0"
-    brightYellow        = "#FDE68A"
-    brightBlue          = "#93C5FD"
-    brightPurple        = "#C4B5FD"
-    brightCyan          = "#7DD3FC"
-    brightWhite         = "#F8FAFC"
+    background          = "#171513"
+    foreground          = "#EFE7DA"
+    cursorColor         = "#D97757"
+    selectionBackground = "#332B24"
+    black               = "#1F1C18"
+    red                 = "#E07268"
+    green               = "#76C494"
+    yellow              = "#E8A968"
+    blue                = "#7EB8E8"
+    purple              = "#B49CE0"
+    cyan                = "#7BC5C8"
+    white               = "#EFE7DA"
+    brightBlack         = "#8A7E70"
+    brightRed           = "#F09B93"
+    brightGreen         = "#9CD9B3"
+    brightYellow        = "#F2C694"
+    brightBlue          = "#A8D1F2"
+    brightPurple        = "#CEC0EB"
+    brightCyan          = "#A6DCDE"
+    brightWhite         = "#FAF6F0"
 }
 $hubProfileGuid = "{70ce0b1e-5a1f-4d88-9b30-70ce0b1e2300}"
 $hubProfileObj = [ordered]@{
@@ -60,11 +60,11 @@ $hubProfileObj = [ordered]@{
     startingDirectory = $env:USERPROFILE
     icon              = $HubIconPath
     colorScheme       = "TokenPulse Calm"
-    tabColor          = "#1A2234"
-    padding           = "16, 14, 16, 14"
+    tabColor          = "#241F1B"
+    padding           = "22, 18, 22, 18"
     useAcrylic        = $true
-    opacity           = 94
-    font              = [ordered]@{ face = "Cascadia Code"; size = 11 }
+    opacity           = 95
+    font              = [ordered]@{ face = "Cascadia Code"; size = 12 }
 }
 
 foreach ($wtCfg in $wtSettingsCandidates) {
@@ -120,7 +120,7 @@ foreach ($hlnk in $hubShortcuts) {
     $sc = $Wsh.CreateShortcut($hlnk)
     if ($wtExe) {
         $sc.TargetPath = $wtExe
-        $sc.Arguments = "-w new -p `"TokenPulse - Central de IAs`""
+        $sc.Arguments = "-w new --size 162,46 -p `"TokenPulse - Central de IAs`""
     } else {
         $sc.TargetPath = "powershell.exe"
         $sc.Arguments = "-NoExit -ExecutionPolicy Bypass -File `"$HubPs1`""
@@ -154,7 +154,7 @@ $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TokenPulse
 if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }
 $sizeKB = [int][math]::Round(((Get-ChildItem $ProjectRoot -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum) / 1KB)
 Set-ItemProperty -Path $regPath -Name "DisplayName"      -Value "TokenPulse"
-Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.3.0"
+Set-ItemProperty -Path $regPath -Name "DisplayVersion"   -Value "2.4.0"
 Set-ItemProperty -Path $regPath -Name "Publisher"        -Value "TokenPulse Local AI"
 Set-ItemProperty -Path $regPath -Name "InstallLocation"  -Value $ProjectRoot
 Set-ItemProperty -Path $regPath -Name "InstallDate"      -Value (Get-Date -Format "yyyyMMdd")
@@ -190,4 +190,4 @@ Get-ChildItem "HKCU:\Control Panel\NotifyIconSettings" -ErrorAction SilentlyCont
     }
 }
 
-Write-Host "[TokenPulse] Instalacao v2.3.0 concluida com sucesso!" -ForegroundColor Green
+Write-Host "[TokenPulse] Instalacao v2.4.0 concluida com sucesso!" -ForegroundColor Green
