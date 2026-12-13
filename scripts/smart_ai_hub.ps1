@@ -107,11 +107,10 @@ if ($accounts.Count -eq 0 -and $hasAgy) {
     }
 }
 
-$ocDay = 0; $ocWeek = 0; $ocModel = "DeepSeek"
+$ocDay = 0; $ocWeek = 0; $ocModel = "DeepSeek Free (deepseek-v4.1-flash-free)"
 if ($data.cli -and $data.cli.opencode) {
     $ocDay = [int]($data.cli.opencode.day_messages)
     $ocWeek = [int]($data.cli.opencode.week_messages)
-    if ($data.cli.opencode.last_model) { $ocModel = $data.cli.opencode.last_model }
 }
 
 $ollamaOnline = $false; $ollamaModel = "qwen2.5:3b"; $savedTok = 0; $tpMode = "AUTO"
@@ -245,8 +244,8 @@ switch ($selected.kind) {
             Write-Host "`n    ${C_LAV}▶ Instalando OpenCode CLI via npm...${RST}`n"
             & npm install -g opencode-ai
         }
-        Write-Host "`n    ${C_LAV}▶ Abrindo OpenCode CLI (DeepSeek)...${RST}`n"
-        & opencode
+        Write-Host "`n    ${C_LAV}▶ Abrindo OpenCode CLI em DeepSeek Free (opencode/deepseek-v4.1-flash-free)...${RST}`n"
+        & opencode -m opencode/deepseek-v4.1-flash-free
     }
     "ollama" {
         if (-not $hasOllama) {
