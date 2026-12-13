@@ -735,8 +735,11 @@
               <div class="card-hint">Recursos detectados na sua m&aacute;quina Windows para rodar modelos locais sem travar.</div>
             </div>
           </div>
-          <div id="hwGrid" class="grid4" style="margin-bottom:0;">
+          <div id="hwGrid" class="grid4" style="margin-bottom:14px;">
             <div class="inset"><small style="color:var(--muted);">Carregando hardware...</small></div>
+          </div>
+          <div id="hwRecBox" class="inset" style="border-color:rgba(217,119,87,0.35);background:linear-gradient(90deg, rgba(217,119,87,0.10), rgba(21,18,16,0.85));">
+            <small style="color:var(--muted);">Calculando melhor modelo Ollama para este PC...</small>
           </div>
         </div>
 
@@ -1146,17 +1149,64 @@
       }
     }
 
+    async function applyOllamaRec(tier1, classifier, numCtx, btn) {
+      const old = btn.textContent;
+      btn.textContent = "Aplicando...";
+      try {
+        const resp = await fetch("/v1/system/apply-ollama", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ tier1_model: tier1, classifier_model: classifier, num_ctx: numCtx }),
+        });
+        const r = await resp.json();
+        btn.textContent = r.ok ? "Configurado no TokenPulse!" : "Erro ao aplicar";
+        setTimeout(() => { btn.textContent = old; loadHardware(); refreshAll(); }, 1800);
+      } catch (e) {
+        btn.textContent = "Erro";
+      }
+    }
+
     async function loadHardware() {
       try {
         const resp = await fetch("/v1/system/hardware", { headers });
         const hw = await resp.json();
-        const models = (hw.ollama_models || []).join(", ") || "Nenhum modelo baixado";
+        const installed = hw.ollama_models || [];
+        const models = installed.join(", ") || "Nenhum modelo baixado";
         document.getElementById("hwGrid").innerHTML = `
           <div class="inset"><small style="color:var(--muted);">Processador / N&uacute;cleos</small><div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;">${hw.cpu_cores || "?"} cores</div><small style="color:var(--muted);">${esc(hw.os_name || "Windows")}</small></div>
           <div class="inset"><small style="color:var(--muted);">Mem&oacute;ria RAM Total</small><div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;color:var(--cyan);">${hw.ram_gb || "?"} GB</div><small style="color:var(--muted);">Dispon&iacute;vel no sistema</small></div>
           <div class="inset"><small style="color:var(--muted);">Placa de V&iacute;deo (GPU)</small><div class="mono" style="font-size:14px;font-weight:700;margin-top:4px;color:#fdba74;">${esc(hw.gpu_name || "Integrada / CPU")}</div><small style="color:var(--muted);">VRAM: ${hw.vram_gb || 0} GB</small></div>
           <div class="inset"><small style="color:var(--muted);">Modelos Ollama Locais</small><div class="mono" style="font-size:13px;font-weight:700;margin-top:4px;color:#86efac;">${esc(models)}</div><small style="color:var(--muted);">${hw.ollama_running ? "Servi&ccedil;o rodando" : "Servi&ccedil;o parado"}</small></div>
         `;
+
+        const rec = hw.recommendation;
+        if (rec) {
+          const hasMain = installed.some(m => m.startsWith(rec.tier1_model));
+          const isCurrent = hw.current_tier1_model === rec.tier1_model && Number(hw.current_num_ctx) === Number(rec.num_ctx);
+          const pullCmd = "ollama pull " + rec.tier1_model;
+          const altPullCmd = "ollama pull " + rec.alt_model;
+          document.getElementById("hwRecBox").innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <div>
+                <span class="tag claude" style="margin-right:8px;">Recomendacao Automatica</span>
+                <strong style="font-size:14.5px;color:var(--text);">Melhor Ollama para este PC (${esc(rec.tier_label)})</strong>
+              </div>
+              <span class="tag ${isCurrent ? "ok" : "warn"}">${isCurrent ? "Ja configurado no TokenPulse" : "Pronto para aplicar"}</span>
+            </div>
+            <p style="font-size:13px;color:var(--text-soft);margin:4px 0 10px;line-height:1.5;">${esc(rec.reason)}</p>
+            <div class="mono" style="font-size:12px;color:var(--text);display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;">
+              <span>Tier 1 ideal: <strong style="color:var(--claude);">${esc(rec.tier1_model)}</strong> ${hasMain ? "<span style='color:var(--ok);'>(instalado)</span>" : "<span style='color:var(--warn);'>(baixar)</span>"}</span>
+              <span>Classificador: <strong>${esc(rec.classifier_model)}</strong></span>
+              <span>Contexto seguro: <strong>num_ctx ${rec.num_ctx}</strong></span>
+              <span>Alternativa: <strong style="color:var(--cyan);">${esc(rec.alt_model)}</strong></span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn primary" onclick="applyOllamaRec('${esc(rec.tier1_model)}','${esc(rec.classifier_model)}',${rec.num_ctx},this)">Aplicar Configuracao Ideal (${esc(rec.tier1_model)})</button>
+              <button class="btn ok" onclick="copyCmd(this, '${esc(pullCmd)}')">Copiar: ${esc(pullCmd)}</button>
+              <button class="btn" onclick="copyCmd(this, '${esc(altPullCmd)}')">Copiar Alternativa: ${esc(altPullCmd)}</button>
+            </div>
+          `;
+        }
       } catch (e) {
         document.getElementById("hwGrid").innerHTML = '<div class="inset">Nao foi possivel ler hardware.</div>';
       }

@@ -64,6 +64,70 @@ class WorkspaceDietBody(BaseModel):
     folder: str
 
 
+class ApplyOllamaBody(BaseModel):
+    tier1_model: str
+    classifier_model: str
+    num_ctx: int = 2048
+
+
+def _recommend_ollama_for_hardware(p: HardwareProfile) -> dict[str, Any]:
+    vram = float(p.vram_gb or 0.0)
+    ram = float(p.ram_gb or 8.0)
+    if vram >= 22.0:
+        return {
+            "tier_label": f"GPU Enthusiast ({vram:.0f} GB VRAM)",
+            "tier1_model": "qwen3.8:27b",
+            "classifier_model": "qwen3.5:4b",
+            "alt_model": "qwen3-coder:30b",
+            "num_ctx": 16384,
+            "reason": "VRAM de sobra para rodar modelos grandes em alta velocidade com janelas longas e agentes de codigo locais.",
+        }
+    if vram >= 11.0:
+        return {
+            "tier_label": f"GPU Intermediaria-Alta ({vram:.0f} GB VRAM)",
+            "tier1_model": "gemma4:12b",
+            "classifier_model": "qwen3.5:4b",
+            "alt_model": "qwen3.5:9b",
+            "num_ctx": 8192,
+            "reason": "Excelente equilibrio: gemma4:12b entrega otimo portugues e copy rapido, enquanto qwen3.5:4b classifica em milissegundos.",
+        }
+    if vram >= 6.0:
+        return {
+            "tier_label": f"GPU Intermediaria ({vram:.0f} GB VRAM)",
+            "tier1_model": "qwen3.5:4b",
+            "classifier_model": "qwen3.5:4b",
+            "alt_model": "qwen2.5-coder:7b",
+            "num_ctx": 4096,
+            "reason": "qwen3.5:4b (~3,5 GB) cabe com folga na sua GPU e entrega otima qualidade em portugues, SEO e JSON.",
+        }
+    if vram >= 3.5:
+        return {
+            "tier_label": f"GPU Compacta ({vram:.0f} GB VRAM + {ram:.0f} GB RAM)",
+            "tier1_model": "qwen2.5:3b",
+            "classifier_model": "qwen2.5:3b",
+            "alt_model": "qwen3.5:4b",
+            "num_ctx": 2048,
+            "reason": "qwen2.5:3b (~1,9 GB) cabe 100% na VRAM com folga para manter Windows, navegador e Blender fluidos. Se quiser mais qualidade no limite da GPU, teste qwen3.5:4b.",
+        }
+    if ram >= 14.0:
+        return {
+            "tier_label": f"Modo CPU ({ram:.0f} GB RAM)",
+            "tier1_model": "qwen2.5:3b",
+            "classifier_model": "qwen2.5:3b",
+            "alt_model": "qwen2.5:1.5b",
+            "num_ctx": 2048,
+            "reason": "Sem GPU dedicada detectada; qwen2.5:3b roda estavel na RAM sem travar o sistema.",
+        }
+    return {
+        "tier_label": f"Hardware Leve ({ram:.0f} GB RAM)",
+        "tier1_model": "qwen2.5:1.5b",
+        "classifier_model": "qwen2.5:1.5b",
+        "alt_model": "qwen2.5:0.5b",
+        "num_ctx": 1024,
+        "reason": "Modelo ultraleve recomendado para preservar memoria RAM livre no Windows.",
+    }
+
+
 def create_app(project_root: Path | None = None) -> FastAPI:
     cfg, secrets = load_config(project_root)
     db = Database(cfg.db_path)
@@ -312,7 +376,38 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         if state["last_profile"] is None:
             state["last_profile"] = await discover_environment(c.ollama_base_url, c.port)
         p: HardwareProfile = state["last_profile"]
-        return p.model_dump(mode="json")
+        data = p.model_dump(mode="json")
+        data["recommendation"] = _recommend_ollama_for_hardware(p)
+        data["current_tier1_model"] = c.tier1_ollama_model
+        data["current_num_ctx"] = c.ollama_num_ctx
+        return data
+
+    @app.post("/v1/system/apply-ollama")
+    async def api_apply_ollama(
+        body: ApplyOllamaBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        import yaml
+
+        c: AppConfig = state["cfg"]
+        qpath = c.project_root / "config" / "quotas.yaml"
+        qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
+        qdata.setdefault("models", {})["tier1_ollama"] = body.tier1_model
+        qdata["models"]["classifier_ollama"] = body.classifier_model
+        qdata.setdefault("ollama", {})["enabled"] = True
+        qdata["ollama"]["num_ctx"] = int(body.num_ctx)
+        qpath.write_text(yaml.safe_dump(qdata, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        new_cfg, new_secrets = load_config(c.project_root)
+        state["cfg"] = new_cfg
+        state["secrets"] = new_secrets
+        state["engine"].config = new_cfg
+        state["engine"].secrets = new_secrets
+        return {
+            "ok": True,
+            "tier1_model": new_cfg.tier1_ollama_model,
+            "classifier_model": new_cfg.classifier_ollama_model,
+            "num_ctx": new_cfg.ollama_num_ctx,
+        }
 
     @app.get("/v1/arsenal")
     async def api_arsenal(_auth: None = Depends(require_auth)) -> dict[str, Any]:
