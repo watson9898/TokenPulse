@@ -3,38 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
   <title>TokenPulse — Configuracao Autonoma</title>
   <link rel="icon" href="/favicon.ico" />
   <style>
-    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #38bdf8; --ok: #22c55e; --warn: #eab308; --err: #ef4444; }
+    :root { color-scheme: dark; --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #38bdf8; --ok: #22c55e; --warn: #eab308; --err: #ef4444; }
     * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; -webkit-font-smoothing: antialiased; }
     .wrap { max-width: 880px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 26px; }
+    h1 { margin: 0 0 6px; font-size: 26px; text-wrap: balance; }
     .sub { color: var(--muted); margin-bottom: 24px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; min-width: 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    .stat { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; }
+    .stat { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; min-width: 0; }
     .stat small { color: var(--muted); display: block; font-size: 12px; }
     .stat strong { font-size: 15px; margin-top: 4px; display: block; }
     .action-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .action-item:last-child { border-bottom: none; }
     .badge { width: 26px; height: 26px; border-radius: 50%; background: rgba(56,189,248,0.15); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+    @media (max-width: 640px) { body { padding: 14px; } .row { grid-template-columns: minmax(0, 1fr); } }
     label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
-    input, select { width: 100%; background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 8px; padding: 10px; font-size: 14px; }
+    input, select { width: 100%; background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 8px; padding: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
-    .checks label { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
-    .checks input { width: auto; }
-    .btn { background: linear-gradient(135deg, #0284c7, #2563eb); color: white; border: none; border-radius: 10px; padding: 14px 24px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 16px; }
+    .checks label { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; min-height: 36px; }
+    .checks input { width: 18px; height: 18px; }
+    .btn { background: linear-gradient(135deg, #0284c7, #2563eb); color: white; border: none; border-radius: 10px; padding: 14px 24px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 16px; touch-action: manipulation; transition: transform 0.15s ease-out, filter 0.15s ease-out; }
+    .btn:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn:not(:disabled):active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-sec { background: #1e293b; color: #e2e8f0; margin-top: 10px; }
     .progress-bar { height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 12px 0; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.3s; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.3s ease-out; }
     pre { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; font-size: 12px; max-height: 180px; overflow: auto; color: #93c5fd; }
     .pill-ok { color: var(--ok); font-weight: 600; }
     .pill-err { color: var(--err); font-weight: 600; }
     .hidden { display: none; }
+    @media (prefers-reduced-motion: reduce) { .btn, .progress-fill { transition: none !important; } }
   </style>
 </head>
 <body>
@@ -56,46 +62,46 @@
       <h3>3. Credenciais das 2 Contas Gemini Pro & Preferencias</h3>
       <div class="row">
         <div>
-          <label>Conta A — Modo de Conexao</label>
+          <label for="accAMode">Conta A — Modo de Conexao</label>
           <select id="accAMode">
             <option value="gemini_api">API Key (Recomendado)</option>
             <option value="gemini_cli">Perfil Isolado Gemini CLI</option>
           </select>
         </div>
         <div>
-          <label>Conta A — API Key (cofre seguro Windows)</label>
-          <input id="accAKey" type="password" placeholder="AIza... (vazio se usar CLI)" />
+          <label for="accAKey">Conta A — API Key (cofre seguro Windows)</label>
+          <input id="accAKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza… (vazio se usar CLI)" />
         </div>
       </div>
       <div class="row">
         <div>
-          <label>Conta B — Modo de Conexao</label>
+          <label for="accBMode">Conta B — Modo de Conexao</label>
           <select id="accBMode">
             <option value="gemini_api">API Key (Recomendado)</option>
             <option value="gemini_cli">Perfil Isolado Gemini CLI</option>
           </select>
         </div>
         <div>
-          <label>Conta B — API Key (cofre seguro Windows)</label>
-          <input id="accBKey" type="password" placeholder="AIza... (vazio se usar CLI)" />
+          <label for="accBKey">Conta B — API Key (cofre seguro Windows)</label>
+          <input id="accBKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza… (vazio se usar CLI)" />
         </div>
       </div>
       <div class="row">
         <div>
-          <label>Operario de Codigo (Tier 2) — DeepSeek / OpenCode</label>
+          <label for="dsMode">Operario de Codigo (Tier 2) — DeepSeek / OpenCode</label>
           <select id="dsMode">
             <option value="opencode_cli">OpenCode CLI (Ja detectado no PC)</option>
             <option value="deepseek_api">DeepSeek API Key (deepseek-chat / reasoner)</option>
           </select>
         </div>
         <div>
-          <label>DeepSeek API Key (opcional se usar OpenCode CLI)</label>
-          <input id="dsKey" type="password" placeholder="sk-... (cofre seguro Windows)" />
+          <label for="dsKey">DeepSeek API Key (opcional se usar OpenCode CLI)</label>
+          <input id="dsKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-… (cofre seguro Windows)" />
         </div>
       </div>
       <div class="row">
         <div>
-          <label>Modo Inicial de Operacao</label>
+          <label for="initMode">Modo Inicial de Operacao</label>
           <select id="initMode">
             <option value="SUGGEST" selected>SUGGEST — Explica e sugere o modelo antes de executar</option>
             <option value="AUTO">AUTO — Roteia e executa 100% sozinho</option>
@@ -103,10 +109,10 @@
           </select>
         </div>
         <div>
-          <label>Limite Diario / Semanal por Conta (tokens)</label>
+          <label for="dailyLim">Limite Diario / Semanal por Conta (tokens)</label>
           <div style="display:flex; gap:8px;">
-            <input id="dailyLim" type="number" value="1000000" />
-            <input id="weeklyLim" type="number" value="5000000" />
+            <input id="dailyLim" type="number" aria-label="Limite diario de tokens" value="1000000" />
+            <input id="weeklyLim" type="number" aria-label="Limite semanal de tokens" value="5000000" />
           </div>
         </div>
       </div>
