@@ -283,9 +283,38 @@
       overflow: hidden;
       padding: 16px 18px;
       margin-bottom: 0;
-      transition: transform 0.16s, border-color 0.16s;
+      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
     }
     .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .clickable {
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .clickable:hover {
+      transform: translateY(-2px);
+      border-color: rgba(217, 119, 87, 0.55) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(217, 119, 87, 0.18);
+    }
+    .clickable:active { transform: translateY(0px); }
+    .click-cue {
+      font-size: 11px;
+      color: var(--claude);
+      opacity: 0.72;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .clickable:hover .click-cue { opacity: 1; transform: translateX(2px); }
+    .logo-quick { cursor: pointer; transition: transform 0.15s, filter 0.15s; }
+    .logo-quick:hover { transform: scale(1.12); filter: brightness(1.12); }
+
+    /* Editable Appearance Presets */
+    body[data-theme="cyan"] { --claude: #38bdf8; --claude-glow: rgba(56, 189, 248, 0.24); }
+    body[data-theme="emerald"] { --claude: #34d399; --claude-glow: rgba(52, 211, 153, 0.24); }
+    body[data-theme="violet"] { --claude: #a78bfa; --claude-glow: rgba(167, 139, 250, 0.24); }
+    body[data-density="compact"] .card { padding: 13px 15px; margin-bottom: 12px; }
+    body[data-density="compact"] .kpi { padding: 12px 14px; }
+    body[data-density="compact"] .kpi-val { font-size: 22px; margin: 4px 0 2px; }
+    body[data-density="compact"] .main { padding: 16px 20px; }
     .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
     .kpi-val { font-size: 26px; font-weight: 700; font-family: var(--font-mono); margin: 8px 0 4px; letter-spacing: -0.02em; }
     .kpi-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
@@ -494,13 +523,13 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TP" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.10 &bull; Win11 &amp; Claude Matte</div>
+          <div class="brand-sub">v2.11 &bull; Win11 &amp; Claude Matte</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:11px;background:var(--bg-inset);border:1px solid var(--border);">
-        <img src="/assets/logo_claude.png" title="Claude Code" style="width:26px;height:26px;border-radius:7px;" />
-        <img src="/assets/logo_antigravity.png" title="Antigravity" style="width:32px;height:32px;border-radius:8px;box-shadow:0 0 12px rgba(217,119,87,0.3);" />
-        <img src="/assets/logo_ollama.png" title="Ollama Local" style="width:26px;height:26px;border-radius:7px;background:#faf6f0;padding:2px;" />
+        <img src="/assets/logo_claude.png" title="Abrir Cotas & Claude Code" class="logo-quick" onclick="navigateTo('quotas')" style="width:26px;height:26px;border-radius:7px;" />
+        <img src="/assets/logo_antigravity.png" title="Abrir Cotas Antigravity" class="logo-quick" onclick="navigateTo('quotas')" style="width:32px;height:32px;border-radius:8px;box-shadow:0 0 12px rgba(217,119,87,0.3);" />
+        <img src="/assets/logo_ollama.png" title="Abrir Hardware & Ollama Local" class="logo-quick" onclick="navigateTo('guide')" style="width:26px;height:26px;border-radius:7px;background:#faf6f0;padding:2px;" />
       </div>
 
       <div class="nav-group">
@@ -539,6 +568,10 @@
         <button class="nav-btn" onclick="refreshCliMonitor(true)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           Atualizar Cotas Agora
+        </button>
+        <button class="nav-btn" onclick="openAppearanceModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.5-1.5 3.5-3 3.5h-1.8a2 2 0 0 0-1.9 2.6c.4 1.3-.5 3.9-3.3 3.9z"/></svg>
+          Apar&ecirc;ncia &amp; Filtros
         </button>
         <button class="nav-btn" onclick="window.location.href='/setup'">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -591,9 +624,9 @@
       <!-- VIEW 1: VISAO GERAL -->
       <section id="view-overview" class="view active">
         <!-- Hero Recommendation -->
-        <div class="hero-rec">
+        <div class="hero-rec clickable" onclick="navigateTo('quotas')" title="Clique para gerenciar e comparar todas as contas">
           <div>
-            <div class="hero-rec-title">&#9889; Recomenda&ccedil;&atilde;o Inteligente Agora</div>
+            <div class="hero-rec-title">&#9889; Recomenda&ccedil;&atilde;o Inteligente Agora <span class="click-cue" style="margin-left:8px;">Ver Contas &rarr;</span></div>
             <div class="hero-rec-main" id="cliRecMain">Analisando melhor conta dispon&iacute;vel...</div>
             <div class="hero-rec-sub" id="cliRecReason">Verificando janela de 5 horas e saldo semanal oficial.</div>
           </div>
@@ -604,39 +637,45 @@
 
         <!-- 4 KPI Cards -->
         <div class="grid4">
-          <div class="card kpi">
+          <div class="card kpi clickable" onclick="scrollToSavingsChart()" title="Clique para focar no gráfico de economia">
             <div class="kpi-top"><span>Tokens Economizados</span><span class="tag claude">FinOps</span></div>
             <div class="kpi-val" style="color:#fdba74;" id="kSaved">0</div>
-            <div class="kpi-desc">Tokens poupados desviando tarefas simples para Cache e IA Local.</div>
+            <div class="kpi-desc">Tokens poupados desviando tarefas simples para Cache e IA Local. <span class="click-cue">Gr&aacute;fico &darr;</span></div>
           </div>
-          <div class="card kpi">
+          <div class="card kpi clickable" onclick="navigateTo('guide')" title="Clique para configurar modelo Ollama ideal para seu PC">
             <div class="kpi-top"><span>Ollama Local (Gr&aacute;tis)</span><span id="kOllamaTag" class="tag">Tier 1</span></div>
             <div class="kpi-val" style="color:var(--cyan);font-size:20px;" id="kOllama">Verificando...</div>
-            <div class="kpi-desc">Modelo local rodando na sua GPU/RAM sem gastar cota da nuvem.</div>
+            <div class="kpi-desc">Modelo local rodando na sua GPU/RAM sem gastar cota da nuvem. <span class="click-cue">Configurar &rarr;</span></div>
           </div>
-          <div class="card kpi">
+          <div class="card kpi clickable" onclick="navigateTo('quotas')" title="Clique para ver contas DeepSeek, OpenCode, Claude e Codex">
             <div class="kpi-top"><span>DeepSeek / OpenCode</span><span class="tag">Tier 2</span></div>
             <div class="kpi-val" style="color:var(--purple);font-size:20px;" id="kDeepSeek">Verificando...</div>
-            <div class="kpi-desc">Alternativa ultra-econ&ocirc;mica para c&oacute;digo e tarefas m&eacute;dias.</div>
+            <div class="kpi-desc">Alternativa ultra-econ&ocirc;mica para c&oacute;digo e tarefas m&eacute;dias. <span class="click-cue">Contas &rarr;</span></div>
           </div>
-          <div class="card kpi">
+          <div class="card kpi clickable" onclick="navigateTo('tools')" title="Clique para testar roteamento e MCP no Simulador">
             <div class="kpi-top"><span>Cache / Delega&ccedil;&otilde;es MCP</span><span class="tag ok">Ativo</span></div>
             <div class="kpi-val" style="color:#86efac;" id="kCache">0 / 0</div>
-            <div class="kpi-desc">Respostas instant&acirc;neas em cache e chamadas roteadas via MCP.</div>
+            <div class="kpi-desc">Respostas instant&acirc;neas em cache e chamadas roteadas via MCP. <span class="click-cue">Simulador &rarr;</span></div>
           </div>
         </div>
 
         <!-- YouTube Studio-style Savings History Chart -->
-        <div class="card">
+        <div class="card" id="savingsChartCard">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Hist&oacute;rico de Economia de Tokens (Estilo YouTube Studio)</h3>
-              <div class="card-hint">Acompanhe os picos de economia ao longo do dia, da semana ou do m&ecirc;s &mdash; passe o mouse no gr&aacute;fico para ver os detalhes de cada ponto.</div>
+              <h3 class="card-title">Hist&oacute;rico de Economia de Tokens (Interativo)</h3>
+              <div class="card-hint">Passe o mouse para inspecionar ou <strong>clique em qualquer ponto/barra</strong> para fixar detalhes e navegar.</div>
             </div>
-            <div class="mode-switcher">
-              <button id="histDay" class="mode-btn active" onclick="loadSavingsHistory('day')">Dia (24h)</button>
-              <button id="histWeek" class="mode-btn" onclick="loadSavingsHistory('week')">Semana (7d)</button>
-              <button id="histMonth" class="mode-btn" onclick="loadSavingsHistory('month')">M&ecirc;s (30d)</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <div class="mode-switcher">
+                <button id="chartCurve" class="mode-btn active" onclick="setChartStyle('curve')">Curva</button>
+                <button id="chartBars" class="mode-btn" onclick="setChartStyle('bars')">Barras</button>
+              </div>
+              <div class="mode-switcher">
+                <button id="histDay" class="mode-btn active" onclick="loadSavingsHistory('day')">Dia (24h)</button>
+                <button id="histWeek" class="mode-btn" onclick="loadSavingsHistory('week')">Semana (7d)</button>
+                <button id="histMonth" class="mode-btn" onclick="loadSavingsHistory('month')">M&ecirc;s (30d)</button>
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border);">
@@ -648,24 +687,32 @@
           <div id="ytChartWrap" style="position:relative;width:100%;min-height:220px;">
             <div style="color:var(--muted);padding:40px 0;text-align:center;">Carregando curva de economia...</div>
           </div>
+          <div id="ytPinnedBar" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:rgba(217,119,87,0.10);border:1px solid rgba(217,119,87,0.38);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div id="ytPinnedInfo" style="font-size:12.5px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn primary" style="padding:5px 10px;font-size:12px;" onclick="navigateTo('tools')">Abrir Simulador &rarr;</button>
+              <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="navigateTo('quotas')">Ver Contas &rarr;</button>
+              <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="document.getElementById('ytPinnedBar').style.display='none'">Fechar</button>
+            </div>
+          </div>
         </div>
 
         <!-- Main Charts Row -->
         <div class="grid-chart">
-          <div class="card" style="margin-bottom:0;">
+          <div class="card clickable" style="margin-bottom:0;" onclick="navigateTo('quotas')" title="Clique para gerenciar e sincronizar cotas">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Consumo Oficial (Antigravity, Claude Code &amp; Codex)</h3>
+                <h3 class="card-title">Consumo Oficial (Antigravity, Claude Code &amp; Codex) <span class="click-cue">Gerenciar &rarr;</span></h3>
                 <div class="card-hint">Quanto menos barra preenchida, mais cota livre voc&ecirc; tem. Verde = folgado, Amarelo = aten&ccedil;&atilde;o, Vermelho = troque de conta.</div>
               </div>
             </div>
             <div id="barsChart" class="inset">Carregando barras oficiais...</div>
           </div>
 
-          <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="card clickable" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;" onclick="navigateTo('quotas')" title="Clique para ver detalhes de cada conta">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Saldo Semanal Combinado (Pool)</h3>
+                <h3 class="card-title">Saldo Semanal Combinado (Pool) <span class="click-cue">Contas &rarr;</span></h3>
                 <div class="card-hint">Soma da capacidade semanal livre das suas 2 contas Gemini.</div>
               </div>
             </div>
@@ -676,20 +723,20 @@
 
         <!-- Secondary Analytics Row: Tier Distribution + Recent Decisions -->
         <div class="grid2">
-          <div class="card" style="margin-bottom:0;">
+          <div class="card clickable" style="margin-bottom:0;" onclick="navigateTo('tools')" title="Clique para simular roteamento por Tier">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Distribui&ccedil;&atilde;o de Roteamento por Tier</h3>
+                <h3 class="card-title">Distribui&ccedil;&atilde;o de Roteamento por Tier <span class="click-cue">Testar &rarr;</span></h3>
                 <div class="card-hint">Quantas tarefas recentes foram resolvidas em cada camada de custo.</div>
               </div>
             </div>
             <div id="tierChart" class="inset">Aguardando hist&oacute;rico de roteamento...</div>
           </div>
 
-          <div class="card" style="margin-bottom:0;">
+          <div class="card clickable" style="margin-bottom:0;" onclick="navigateTo('quotas')" title="Clique para ver monitoramento detalhado">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Atividade de Conversas (Hoje vs Semana)</h3>
+                <h3 class="card-title">Atividade de Conversas (Hoje vs Semana) <span class="click-cue">Detalhes &rarr;</span></h3>
                 <div class="card-hint">Volume real detectado nas suas contas Antigravity e OpenCode.</div>
               </div>
             </div>
@@ -1098,6 +1145,10 @@
               <div class="card-hint">Curadoria pronta para cria&ccedil;&atilde;o de conte&uacute;do, engenharia, impress&atilde;o 3D, softwares, APKs Android/iOS e economia de tokens. Clique em copiar comando ou abra o reposit&oacute;rio oficial.</div>
             </div>
           </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+            <input id="arsenalSearch" type="text" placeholder="Filtrar ferramenta, skill ou comando (ex: NotebookLM, Ollama, 3D)..." oninput="renderArsenal(activeArsenalCat)" style="flex:1;min-width:240px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);font-size:13px;" />
+            <button class="btn" style="padding:7px 12px;font-size:12px;" onclick="document.getElementById('arsenalSearch').value='';renderArsenal('all')">Limpar Filtro</button>
+          </div>
           <div id="arsenalFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;"></div>
           <div id="arsenalContainer">Carregando arsenal recomendado...</div>
         </div>
@@ -1148,6 +1199,81 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Modal Editor de Aparencia & Filtros -->
+  <div id="appearanceModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
+    <div class="card" style="max-width:480px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
+      <div class="card-header">
+        <h3 class="card-title">Personalizar Apar&ecirc;ncia &amp; Filtros</h3>
+        <button class="btn" style="padding:4px 10px;" onclick="document.getElementById('appearanceModal').style.display='none'">&times;</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;font-size:13px;">
+        <div>
+          <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Paleta de Destaque</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" data-theme-btn="claude" onclick="setThemePreset('claude')">Claude Matte</button>
+            <button class="btn" data-theme-btn="cyan" onclick="setThemePreset('cyan')">Ocean Cyan</button>
+            <button class="btn" data-theme-btn="emerald" onclick="setThemePreset('emerald')">Emerald FinOps</button>
+            <button class="btn" data-theme-btn="violet" onclick="setThemePreset('violet')">Midnight Violet</button>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Densidade do Painel</label>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" data-density-btn="comfortable" onclick="setDensityPreset('comfortable')">Confort&aacute;vel</button>
+            <button class="btn" data-density-btn="compact" onclick="setDensityPreset('compact')">Compacto (Mais dados)</button>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Visualiza&ccedil;&atilde;o do Gr&aacute;fico de Economia</label>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" onclick="setChartStyle('curve')">Curva Suave (YouTube Studio)</button>
+            <button class="btn" onclick="setChartStyle('bars')">Barras Interativas</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);">
+          <button class="btn" onclick="resetAppearancePrefs()">Restaurar Padr&atilde;o</button>
+          <button class="btn primary" onclick="document.getElementById('appearanceModal').style.display='none'">Concluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Conta -->
+  <div id="editAccountModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);z-index:999;align-items:center;justify-content:center;padding:20px;">
+    <div class="card" style="max-width:460px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
+      <div class="card-header">
+        <h3 class="card-title">Editar Conta Monitorada</h3>
+        <button class="btn" style="padding:4px 10px;" onclick="document.getElementById('editAccountModal').style.display='none'">&times;</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
+        <input type="hidden" id="editAccId" />
+        <input type="hidden" id="editAccProvider" />
+        <div>
+          <label style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Apelido / Nome da Conta</label>
+          <input id="editAccLabel" type="text" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Limite Di&aacute;rio (tokens)</label>
+            <input id="editAccDaily" type="number" min="1000" step="50000" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);" />
+          </div>
+          <div>
+            <label style="display:block;color:var(--muted);margin-bottom:4px;font-size:12px;">Limite Semanal (tokens)</label>
+            <input id="editAccWeekly" type="number" min="1000" step="100000" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-inset);color:var(--text);" />
+          </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="editAccEnabled" type="checkbox" checked />
+          <span>Conta ativa no balanceamento e monitoramento</span>
+        </label>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+          <button class="btn" onclick="document.getElementById('editAccountModal').style.display='none'">Cancelar</button>
+          <button class="btn ok" onclick="saveEditedAccount()">Salvar Altera&ccedil;&otilde;es</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Apoiar Projeto & Sobre o Autor -->
@@ -1787,15 +1913,87 @@
       });
     }
 
+    function navigateTo(view) {
+      const btn = document.querySelector(`.nav-btn[data-view="${view}"]`);
+      if (btn) switchView(view, btn);
+    }
+
+    function scrollToSavingsChart() {
+      const card = document.getElementById("savingsChartCard");
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.style.borderColor = "rgba(217, 119, 87, 0.7)";
+        setTimeout(() => { card.style.borderColor = ""; }, 1400);
+      }
+    }
+
+    let currentChartStyle = localStorage.getItem("tp_chart_style") || "curve";
+    let lastHistoryData = null;
+
+    function applyAppearancePrefs() {
+      const theme = localStorage.getItem("tp_theme") || "claude";
+      const density = localStorage.getItem("tp_density") || "comfortable";
+      currentChartStyle = localStorage.getItem("tp_chart_style") || "curve";
+      if (theme === "claude") document.body.removeAttribute("data-theme");
+      else document.body.setAttribute("data-theme", theme);
+      if (density === "comfortable") document.body.removeAttribute("data-density");
+      else document.body.setAttribute("data-density", density);
+      const bCurve = document.getElementById("chartCurve");
+      const bBars = document.getElementById("chartBars");
+      if (bCurve) bCurve.classList.toggle("active", currentChartStyle === "curve");
+      if (bBars) bBars.classList.toggle("active", currentChartStyle === "bars");
+      document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("primary", b.dataset.themeBtn === theme));
+      document.querySelectorAll("[data-density-btn]").forEach(b => b.classList.toggle("primary", b.dataset.densityBtn === density));
+    }
+
+    function openAppearanceModal() {
+      applyAppearancePrefs();
+      document.getElementById("appearanceModal").style.display = "flex";
+    }
+    function setThemePreset(theme) {
+      localStorage.setItem("tp_theme", theme);
+      applyAppearancePrefs();
+      if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
+    }
+    function setDensityPreset(density) {
+      localStorage.setItem("tp_density", density);
+      applyAppearancePrefs();
+    }
+    function setChartStyle(style) {
+      currentChartStyle = style;
+      localStorage.setItem("tp_chart_style", style);
+      applyAppearancePrefs();
+      if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
+    }
+    function resetAppearancePrefs() {
+      localStorage.removeItem("tp_theme");
+      localStorage.removeItem("tp_density");
+      localStorage.removeItem("tp_chart_style");
+      applyAppearancePrefs();
+      if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
+    }
+
     function renderArsenal(catId = "all") {
       activeArsenalCat = catId;
       if (!arsenalData || !arsenalData.categories) return;
       const cats = arsenalData.categories;
+      const q = (document.getElementById("arsenalSearch")?.value || "").trim().toLowerCase();
       document.getElementById("arsenalFilters").innerHTML =
         `<button class="btn ${catId === 'all' ? 'primary' : ''}" onclick="renderArsenal('all')">Todas (${cats.reduce((s,c)=>s+c.items.length,0)})</button>` +
         cats.map(c => `<button class="btn ${catId === c.id ? 'primary' : ''}" onclick="renderArsenal('${c.id}')">${esc(c.title)}</button>`).join("");
 
-      const filtered = catId === "all" ? cats : cats.filter(c => c.id === catId);
+      const filtered = (catId === "all" ? cats : cats.filter(c => c.id === catId))
+        .map(c => ({
+          ...c,
+          items: q ? c.items.filter(it =>
+            (it.name + " " + it.summary + " " + it.badge + " " + it.install_cmd).toLowerCase().includes(q)
+          ) : c.items,
+        }))
+        .filter(c => c.items.length > 0);
+      if (!filtered.length) {
+        document.getElementById("arsenalContainer").innerHTML = `<div class="inset" style="color:var(--muted);text-align:center;padding:24px;">Nenhuma ferramenta encontrada para "${esc(q)}".</div>`;
+        return;
+      }
       document.getElementById("arsenalContainer").innerHTML = filtered.map(c => `
         <div style="margin-bottom:20px;">
           <div style="margin-bottom:10px;">
@@ -1844,7 +2042,16 @@
       return String(n);
     }
 
+    function pinChartPoint(best) {
+      const bar = document.getElementById("ytPinnedBar");
+      const info = document.getElementById("ytPinnedInfo");
+      if (!bar || !info) return;
+      info.innerHTML = `<strong style="color:var(--claude);">${esc(best.full_label)}</strong> &mdash; <span class="mono" style="color:var(--ok);font-weight:700;">${best.saved.toLocaleString("pt-BR")} tokens poupados</span> em <strong>${best.calls}</strong> chamada(s) roteada(s).`;
+      bar.style.display = "flex";
+    }
+
     function renderYtHistoryChart(data) {
+      lastHistoryData = data;
       document.getElementById("hTotal").textContent = (data.total_saved || 0).toLocaleString("pt-BR") + " tok";
       document.getElementById("hPeak").textContent = (data.peak_value || 0).toLocaleString("pt-BR");
       document.getElementById("hPeakLbl").textContent = data.peak_label && data.peak_label !== "—" ? ("(" + data.peak_label + ")") : "";
@@ -1857,6 +2064,7 @@
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxVal = Math.max(100, ...pts.map(p => p.saved));
       const niceMax = Math.ceil(maxVal / 100) * 100;
+      const accent = getComputedStyle(document.body).getPropertyValue("--claude").trim() || "#d97757";
 
       const coords = pts.map((p, i) => {
         const x = padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
@@ -1864,22 +2072,6 @@
         return { x, y, ...p };
       });
 
-      // Smooth Catmull-Rom / cubic Bezier path
-      let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
-      for (let i = 0; i < coords.length - 1; i++) {
-        const p0 = coords[Math.max(0, i - 1)];
-        const p1 = coords[i];
-        const p2 = coords[i + 1];
-        const p3 = coords[Math.min(coords.length - 1, i + 2)];
-        const cp1x = p1.x + (p2.x - p0.x) / 6;
-        const cp1y = Math.max(padT, Math.min(padT + plotH, p1.y + (p2.y - p0.y) / 6));
-        const cp2x = p2.x - (p3.x - p1.x) / 6;
-        const cp2y = Math.max(padT, Math.min(padT + plotH, p2.y - (p3.y - p1.y) / 6));
-        lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-      }
-      const areaD = lineD + ` L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-
-      // Grid lines (4 levels)
       const gridLines = [0, 0.33, 0.66, 1].map(f => {
         const y = padT + plotH - f * plotH;
         const val = Math.round(niceMax * f);
@@ -1894,27 +2086,49 @@
         `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#9c8f7e" font-size="11" font-family="Cascadia Code, monospace">${esc(c.label)}</text>`
       ).join("");
 
-      const dots = coords.filter(c => c.saved > 0).map(c =>
-        `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#d97757" stroke="#151311" stroke-width="1.5" />`
-      ).join("");
+      let seriesMarkup = "";
+      if (currentChartStyle === "bars") {
+        const bw = Math.max(8, Math.min(34, (plotW / Math.max(1, coords.length)) * 0.62));
+        seriesMarkup = coords.map(c => {
+          const bh = Math.max(c.saved > 0 ? 4 : 1, (padT + plotH) - c.y);
+          const bx = c.x - bw / 2;
+          return `<rect x="${bx.toFixed(1)}" y="${((padT + plotH) - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${accent}" fill-opacity="${c.saved > 0 ? '0.82' : '0.18'}" />`;
+        }).join("");
+      } else {
+        let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+        for (let i = 0; i < coords.length - 1; i++) {
+          const p0 = coords[Math.max(0, i - 1)];
+          const p1 = coords[i];
+          const p2 = coords[i + 1];
+          const p3 = coords[Math.min(coords.length - 1, i + 2)];
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = Math.max(padT, Math.min(padT + plotH, p1.y + (p2.y - p0.y) / 6));
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = Math.max(padT, Math.min(padT + plotH, p2.y - (p3.y - p1.y) / 6));
+          lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        }
+        const areaD = lineD + ` L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+        const dots = coords.filter(c => c.saved > 0).map(c =>
+          `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${accent}" stroke="#151311" stroke-width="1.5" />`
+        ).join("");
+        seriesMarkup = `<path d="${areaD}" fill="url(#ytAreaGrad)" /><path d="${lineD}" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" />${dots}`;
+      }
 
       const wrap = document.getElementById("ytChartWrap");
       wrap.innerHTML = `
         <svg id="ytSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible;">
           <defs>
             <linearGradient id="ytAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#d97757" stop-opacity="0.42" />
-              <stop offset="100%" stop-color="#d97757" stop-opacity="0.01" />
+              <stop offset="0%" stop-color="${accent}" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="${accent}" stop-opacity="0.01" />
             </linearGradient>
           </defs>
           ${gridLines}
-          <path d="${areaD}" fill="url(#ytAreaGrad)" />
-          <path d="${lineD}" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" />
-          ${dots}
+          ${seriesMarkup}
           ${xLabels}
           <line id="ytCross" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(239,231,218,0.35)" stroke-dasharray="3 3" style="display:none;" />
-          <circle id="ytDot" cx="0" cy="0" r="5.5" fill="#f3ece1" stroke="#d97757" stroke-width="2.5" style="display:none;" />
-          <rect id="ytHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;" />
+          <circle id="ytDot" cx="0" cy="0" r="6" fill="#f3ece1" stroke="${accent}" stroke-width="2.5" style="display:none;" />
+          <rect id="ytHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:pointer;" />
         </svg>
         <div id="ytTip" style="display:none;position:absolute;top:10px;pointer-events:none;background:rgba(21,18,16,0.95);border:1px solid rgba(217,119,87,0.5);border-radius:10px;padding:8px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.45);z-index:5;"></div>
       `;
@@ -1925,21 +2139,30 @@
       const dot = document.getElementById("ytDot");
       const tip = document.getElementById("ytTip");
 
-      hit.addEventListener("mousemove", e => {
+      function findNearest(clientX) {
         const rect = svg.getBoundingClientRect();
-        const relX = ((e.clientX - rect.left) / rect.width) * W;
+        const relX = ((clientX - rect.left) / rect.width) * W;
         let best = coords[0], minD = 1e9;
         for (const c of coords) {
           const d = Math.abs(c.x - relX);
           if (d < minD) { minD = d; best = c; }
         }
+        return best;
+      }
+
+      hit.addEventListener("mousemove", e => {
+        const best = findNearest(e.clientX);
         cross.setAttribute("x1", best.x); cross.setAttribute("x2", best.x); cross.style.display = "block";
         dot.setAttribute("cx", best.x); dot.setAttribute("cy", best.y); dot.style.display = "block";
         tip.style.display = "block";
         const pctLeft = (best.x / W) * 100;
         tip.style.left = pctLeft > 65 ? "auto" : `calc(${pctLeft}% + 14px)`;
         tip.style.right = pctLeft > 65 ? `calc(${100 - pctLeft}% + 14px)` : "auto";
-        tip.innerHTML = `<div class="mono" style="color:var(--muted);margin-bottom:3px;">${esc(best.full_label)}</div><div class="mono" style="color:var(--claude);font-weight:700;font-size:14px;">${best.saved.toLocaleString("pt-BR")} tokens poupados</div><div style="color:var(--text-soft);font-size:11.5px;">${best.calls} chamada(s) roteada(s)</div>`;
+        tip.innerHTML = `<div class="mono" style="color:var(--muted);margin-bottom:3px;">${esc(best.full_label)}</div><div class="mono" style="color:var(--claude);font-weight:700;font-size:14px;">${best.saved.toLocaleString("pt-BR")} tokens poupados</div><div style="color:var(--text-soft);font-size:11.5px;">${best.calls} chamada(s) &bull; Clique para fixar</div>`;
+      });
+      hit.addEventListener("click", e => {
+        const best = findNearest(e.clientX);
+        pinChartPoint(best);
       });
       hit.addEventListener("mouseleave", () => {
         cross.style.display = "none"; dot.style.display = "none"; tip.style.display = "none";
@@ -2043,10 +2266,53 @@
       return { ok: true, text: "Conectado", profile: "" };
     }
 
+    let cachedManagedAccounts = [];
+
+    function openEditAccountModal(accountId) {
+      const a = cachedManagedAccounts.find(x => x.account_id === accountId);
+      if (!a) return;
+      document.getElementById("editAccId").value = a.account_id;
+      document.getElementById("editAccProvider").value = a.provider_type || "gemini_api";
+      document.getElementById("editAccLabel").value = a.label || a.account_id;
+      document.getElementById("editAccDaily").value = a.daily_token_limit || 1000000;
+      document.getElementById("editAccWeekly").value = a.weekly_token_limit || 5000000;
+      document.getElementById("editAccEnabled").checked = a.enabled !== false;
+      document.getElementById("editAccountModal").style.display = "flex";
+    }
+
+    async function saveEditedAccount() {
+      const account_id = document.getElementById("editAccId").value;
+      const provider_type = document.getElementById("editAccProvider").value;
+      const label = document.getElementById("editAccLabel").value.trim();
+      const daily_token_limit = parseInt(document.getElementById("editAccDaily").value, 10) || 1000000;
+      const weekly_token_limit = parseInt(document.getElementById("editAccWeekly").value, 10) || 5000000;
+      const enabled = document.getElementById("editAccEnabled").checked;
+      try {
+        const resp = await fetch("/v1/accounts/manage", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ account_id, provider_type, label, daily_token_limit, weekly_token_limit, enabled }),
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          showAccStatus("Erro ao salvar conta: " + (err.detail || resp.statusText), true);
+          return;
+        }
+        document.getElementById("editAccountModal").style.display = "none";
+        showAccStatus("Conta atualizada com sucesso!");
+        loadManagedAccounts();
+        refreshCliMonitor(true);
+        refreshAll();
+      } catch (e) {
+        showAccStatus("Falha ao salvar conta: " + String(e), true);
+      }
+    }
+
     async function loadManagedAccounts() {
       try {
         const resp = await fetch("/v1/accounts/manage", { headers });
         const accs = await resp.json();
+        cachedManagedAccounts = accs || [];
         const body = document.getElementById("managedAccountsBody");
         if (!accs || !accs.length) {
           body.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Nenhuma conta conectada ainda. Use os bot&otilde;es acima para fazer login e come&ccedil;ar a monitorar.</td></tr>';
@@ -2054,12 +2320,14 @@
         }
         body.innerHTML = accs.map(a => {
           const st = _resolveAccountLiveStatus(a);
+          const paused = a.enabled === false;
           return `
-          <tr>
-            <td><strong>${esc(a.label)}</strong></td>
+          <tr style="${paused ? "opacity:0.65;" : ""}">
+            <td><strong>${esc(a.label)}</strong>${paused ? ' <span class="tag warn">Pausada</span>' : ""}</td>
             <td><span class="tag">${esc(PROV_LABELS[a.provider_type] || a.provider_type)}</span></td>
-            <td><span class="tag ${st.ok ? "ok" : "warn"}">${esc(st.text)}</span></td>
+            <td><span class="tag ${paused ? "warn" : (st.ok ? "ok" : "warn")}">${paused ? "Pausada" : esc(st.text)}</span></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="openEditAccountModal('${esc(a.account_id)}')">Editar</button>
               <button class="btn cyan" style="padding:4px 10px;font-size:12px;" onclick="connectProviderAccount('${esc(a.provider_type)}', '${esc(a.label)}', '${esc(st.profile || "")}')">${st.ok ? "Reconectar" : "Fazer Login"}</button>
               <button class="btn err" style="padding:4px 10px;font-size:12px;" onclick="deleteAccountUI('${esc(a.account_id)}')">Remover</button>
             </td>
@@ -2125,6 +2393,7 @@
       }
     }
 
+    applyAppearancePrefs();
     const sse = new EventSource("/v1/events/stream?token=" + encodeURIComponent(TOKEN));
     sse.onmessage = () => { refreshAll(); refreshCliMonitor(); loadSavingsHistory(); };
     refreshAll();

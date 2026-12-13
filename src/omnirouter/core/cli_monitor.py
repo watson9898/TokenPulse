@@ -211,6 +211,8 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
         "codex.exe",
         "gemini.exe",
         "ollama.exe",
+        "notebooklm-mcp.exe",
+        "nlm.exe",
         "node.exe",
     }
     procs: list[dict[str, Any]] = []
@@ -225,11 +227,18 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
                     continue
                 raw_cmd = info.get("cmdline") or []
                 cmd_str = " ".join(str(x) for x in raw_cmd) if isinstance(raw_cmd, list) else str(raw_cmd)
+                env_profile = ""
+                if pname.lower() in ("agy.exe", "antigravity ide.exe"):
+                    try:
+                        env_profile = str((proc.environ() or {}).get("USERPROFILE", ""))
+                    except Exception:
+                        env_profile = ""
                 procs.append(
                     {
                         "ProcessId": int(info.get("pid") or 0),
                         "Name": pname,
                         "CommandLine": cmd_str,
+                        "UserProfile": env_profile,
                     }
                 )
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
@@ -261,20 +270,28 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
         name = str(p.get("Name") or "")
         cmd = str(p.get("CommandLine") or "")
         pid = int(p.get("ProcessId") or 0)
+        uprof = str(p.get("UserProfile") or "").lower()
         cmd_low = cmd.lower()
+        probe = f"{cmd_low} {uprof}"
 
         tool = None
         account = None
 
-        if "watsonlopes98" in cmd_low:
+        if "watsonlopes98" in probe:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
             account = "watsonlopes98@gmail.com (Conta A)"
-        elif "watsonvitor98" in cmd_low:
+        elif "watsonvitor98" in probe:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
             account = "watsonvitor98@gmail.com (Conta B)"
+        elif "agy-conta2" in probe:
+            tool = "Antigravity CLI (Conta 2)"
+            account = "agy-conta2"
         elif name.lower() == "agy.exe":
             tool = "Antigravity Agent (agy.exe)"
-            account = "watsonvitor98@gmail.com (Conta B)" if "watsonvitor98" in cmd_low else "watsonlopes98@gmail.com (Conta A)"
+            account = "watsonvitor98@gmail.com (Conta B)" if "watsonvitor98" in probe else "watsonlopes98@gmail.com (Conta A)"
+        elif name.lower() in ("notebooklm-mcp.exe", "nlm.exe"):
+            tool = "NotebookLM MCP Server" if name.lower() == "notebooklm-mcp.exe" else "NotebookLM CLI (nlm)"
+            account = "google-notebooklm"
         elif "terminais\\opencode" in cmd_low or name.lower() == "opencode.exe" or ("opencode" in cmd_low and name.lower() == "node.exe"):
             tool = "OpenCode CLI (DeepSeek)"
             account = "opencode-free"
@@ -841,6 +858,42 @@ def _build_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
             "Use o Ollama CLI local ate a proxima renovacao."
         )
 
+    def _scan_notebooklm(home_dir: Path, wins: list[dict[str, Any]]) -> dict[str, Any]:
+        candidates = [
+            home_dir / ".local" / "bin" / "notebooklm-mcp.exe",
+            home_dir / ".local" / "bin" / "nlm.exe",
+        ]
+        agy_profs = home_dir / ".agy-profiles"
+        if agy_profs.exists():
+            for child in agy_profs.iterdir():
+                if child.is_dir():
+                    candidates.append(child / ".local" / "bin" / "notebooklm-mcp.exe")
+                    candidates.append(child / ".local" / "bin" / "nlm.exe")
+        mcp_found = next((str(p) for p in candidates if p.name == "notebooklm-mcp.exe" and p.exists()), "")
+        nlm_found = next((str(p) for p in candidates if p.name == "nlm.exe" and p.exists()), "")
+        if not nlm_found:
+            nlm_found = shutil.which("nlm") or ""
+        if not mcp_found:
+            mcp_found = shutil.which("notebooklm-mcp") or ""
+
+        profile_dirs = [
+            home_dir / ".notebooklm-mcp-cli" / "profiles",
+            Path(os.environ.get("USERPROFILE", str(home_dir))) / ".notebooklm-mcp-cli" / "profiles",
+        ]
+        authenticated = False
+        for pd in profile_dirs:
+            if pd.exists() and any(pd.iterdir()):
+                authenticated = True
+                break
+
+        return {
+            "installed": bool(mcp_found or nlm_found),
+            "active": any("NotebookLM" in w.get("tool", "") for w in wins),
+            "authenticated": authenticated,
+            "mcp_path": mcp_found,
+            "nlm_path": nlm_found,
+        }
+
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "active_windows": active_windows,
@@ -850,6 +903,7 @@ def _build_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
         "opencode": opencode_stats,
         "claude_code": claude_stats,
         "codex": codex_stats,
+        "notebooklm": _scan_notebooklm(home, active_windows),
     }
 
 

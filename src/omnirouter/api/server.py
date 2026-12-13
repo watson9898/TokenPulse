@@ -74,8 +74,10 @@ class AccountManageBody(BaseModel):
     account_id: str = ""
     label: str = ""
     provider_type: str = "gemini_api"
+    enabled: bool = True
     daily_token_limit: int = 1000000
     weekly_token_limit: int = 5000000
+    cli_profile_dir: str | None = None
 
 
 class AccountConnectBody(BaseModel):
@@ -180,8 +182,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.10",
-        version="2.10.0",
+        title="TokenPulse v2.11",
+        version="2.11.0",
         description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
         lifespan=lifespan,
     )
@@ -468,21 +470,31 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         c: AppConfig = state["cfg"]
         qpath = c.project_root / "config" / "quotas.yaml"
         qdata = yaml.safe_load(qpath.read_text(encoding="utf-8")) if qpath.exists() else {}
+        existing = next(
+            (a for a in (qdata.get("accounts") or []) if a.get("account_id") == slug),
+            None,
+        )
         accs = [a for a in (qdata.get("accounts") or []) if a.get("account_id") != slug]
-        accs.append({
+        base = dict(existing) if existing else {}
+        base.update({
             "account_id": slug,
-            "label": body.label.strip() or slug,
-            "enabled": True,
+            "label": body.label.strip() or base.get("label") or slug,
+            "enabled": bool(body.enabled),
             "provider_type": prov_enum.value,
-            "api_key_env": f"{slug.upper()}_API_KEY",
-            "cli_profile_dir": f".profiles/{slug}",
+            "api_key_env": base.get("api_key_env") or f"{slug.upper()}_API_KEY",
+            "cli_profile_dir": (
+                body.cli_profile_dir.strip()
+                if body.cli_profile_dir is not None and body.cli_profile_dir.strip()
+                else (base.get("cli_profile_dir") or f".profiles/{slug}")
+            ),
             "daily_token_limit": max(1, int(body.daily_token_limit)),
             "weekly_token_limit": max(1, int(body.weekly_token_limit)),
-            "daily_request_limit": 500,
-            "weekly_request_limit": 2500,
-            "rpm_limit": 15,
-            "tpm_limit": 250000,
+            "daily_request_limit": int(base.get("daily_request_limit", 500)),
+            "weekly_request_limit": int(base.get("weekly_request_limit", 2500)),
+            "rpm_limit": int(base.get("rpm_limit", 15)),
+            "tpm_limit": int(base.get("tpm_limit", 250000)),
         })
+        accs.append(base)
         qdata["accounts"] = accs
         qpath.write_text(yaml.safe_dump(qdata, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
@@ -492,6 +504,9 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         state["engine"].config = new_cfg
         state["engine"].secrets = new_secrets
         await state["repo"].upsert_accounts(new_cfg.accounts)
+        from omnirouter.core.cli_monitor import invalidate_cli_monitor_cache
+
+        invalidate_cli_monitor_cache()
         return {"ok": True, "accounts": accs}
 
     @app.delete("/v1/accounts/manage/{account_id}")
