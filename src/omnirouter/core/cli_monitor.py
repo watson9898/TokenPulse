@@ -287,16 +287,16 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
 
         if "watsonlopes98" in probe:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
-            account = "watsonlopes98@gmail.com (Conta A)"
+            account = "watsonlopes98@gmail.com"
         elif "watsonvitor98" in probe:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
-            account = "watsonvitor98@gmail.com (Conta B)"
+            account = "watsonvitor98@gmail.com"
         elif "agy-conta2" in probe:
-            tool = "Antigravity CLI (Conta 2)"
-            account = "agy-conta2"
+            tool = "Antigravity CLI"
+            account = "watsonvitor98@gmail.com"
         elif name.lower() == "agy.exe":
             tool = "Antigravity Agent (agy.exe)"
-            account = "watsonvitor98@gmail.com (Conta B)" if "watsonvitor98" in probe else "watsonlopes98@gmail.com (Conta A)"
+            account = "watsonvitor98@gmail.com" if "watsonvitor98" in probe else "watsonlopes98@gmail.com"
         elif name.lower() in ("notebooklm-mcp.exe", "nlm.exe"):
             tool = "NotebookLM MCP Server" if name.lower() == "notebooklm-mcp.exe" else "NotebookLM CLI (nlm)"
             account = "google-notebooklm"
@@ -806,7 +806,7 @@ def _build_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
             if email:
                 label = f"Antigravity — {email}"
             elif prof_dir is None:
-                label = "Antigravity (Conta Principal)"
+                label = "Antigravity"
             else:
                 label = f"Antigravity — {prof_name}"
 

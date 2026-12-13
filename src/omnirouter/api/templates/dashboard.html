@@ -9,25 +9,25 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg-base: #151311;
-      --bg-mica: rgba(29, 26, 22, 0.86);
-      --bg-card: rgba(36, 32, 27, 0.80);
-      --bg-card-hover: rgba(45, 40, 34, 0.90);
-      --bg-inset: rgba(21, 18, 16, 0.82);
-      --border: rgba(239, 231, 218, 0.09);
-      --border-strong: rgba(239, 231, 218, 0.17);
-      --text: #f3ece1;
-      --text-soft: #d6c8b6;
-      --muted: #9c8f7e;
-      --claude: #d97757;
-      --claude-glow: rgba(217, 119, 87, 0.24);
-      --cyan: #7eb8e8;
-      --purple: #b49ce0;
-      --ok: #76c494;
-      --warn: #e8a968;
-      --err: #e07268;
-      --radius: 14px;
-      --radius-sm: 10px;
+      --bg-base: #1c1c1c;
+      --bg-mica: rgba(32, 32, 32, 0.94);
+      --bg-card: rgba(43, 43, 43, 0.82);
+      --bg-card-hover: rgba(54, 54, 54, 0.92);
+      --bg-inset: rgba(25, 25, 25, 0.88);
+      --border: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #ffffff;
+      --text-soft: #d4d4d8;
+      --muted: #9ca3af;
+      --claude: #60cdff;
+      --claude-glow: rgba(96, 205, 255, 0.22);
+      --cyan: #60cdff;
+      --purple: #c084fc;
+      --ok: #6ccb5f;
+      --warn: #fce100;
+      --err: #ff99a4;
+      --radius: 10px;
+      --radius-sm: 8px;
       --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
       --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     }
@@ -37,9 +37,8 @@
     body {
       font-family: var(--font-ui);
       background:
-        radial-gradient(960px 540px at 8% -12%, rgba(217, 119, 87, 0.16), transparent 62%),
-        radial-gradient(880px 520px at 95% 0%, rgba(239, 231, 218, 0.08), transparent 60%),
-        radial-gradient(720px 520px at 55% 112%, rgba(232, 169, 104, 0.09), transparent 60%),
+        radial-gradient(960px 540px at 8% -12%, rgba(96, 205, 255, 0.09), transparent 62%),
+        radial-gradient(880px 520px at 95% 0%, rgba(192, 132, 252, 0.06), transparent 60%),
         var(--bg-base);
       background-attachment: fixed;
       color: var(--text);
@@ -50,7 +49,7 @@
     /* Windows 11 Shell Layout */
     .shell {
       display: grid;
-      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-columns: 268px minmax(0, 1fr);
       min-height: 100vh;
     }
     @media (max-width: 920px) {
@@ -323,9 +322,17 @@
     .logo-quick:hover { transform: scale(1.12); filter: brightness(1.12); }
 
     /* Editable Appearance Presets */
-    body[data-theme="cyan"] { --claude: #38bdf8; --claude-glow: rgba(56, 189, 248, 0.24); }
+    body[data-theme="claude"] {
+      --bg-base: #151311;
+      --bg-mica: rgba(29, 26, 22, 0.90);
+      --bg-card: rgba(36, 32, 27, 0.84);
+      --claude: #d97757;
+      --claude-glow: rgba(217, 119, 87, 0.24);
+    }
     body[data-theme="emerald"] { --claude: #34d399; --claude-glow: rgba(52, 211, 153, 0.24); }
     body[data-theme="violet"] { --claude: #a78bfa; --claude-glow: rgba(167, 139, 250, 0.24); }
+    .ai-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+    .ai-title img, .ai-title svg { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; }
     body[data-density="compact"] .card { padding: 13px 15px; margin-bottom: 12px; }
     body[data-density="compact"] .kpi { padding: 12px 14px; }
     body[data-density="compact"] .kpi-val { font-size: 22px; margin: 4px 0 2px; }
@@ -776,12 +783,12 @@
             <div class="kpi-desc">Tokens poupados desviando tarefas simples para Cache e IA Local. <span class="click-cue">Gr&aacute;fico &darr;</span></div>
           </div>
           <div class="card kpi clickable" onclick="navigateTo('guide')" title="Clique para configurar modelo Ollama ideal para seu PC">
-            <div class="kpi-top"><span>Ollama Local (Gr&aacute;tis)</span><span id="kOllamaTag" class="tag">Tier 1</span></div>
+            <div class="kpi-top"><span class="ai-title" style="font-size:12px;"><img src="/assets/logo_ollama.png" style="width:16px;height:16px;background:#faf6f0;padding:1px;" />Ollama Local (Gr&aacute;tis)</span><span id="kOllamaTag" class="tag">Tier 1</span></div>
             <div class="kpi-val" style="color:var(--cyan);font-size:20px;" id="kOllama">Verificando...</div>
             <div class="kpi-desc">Modelo local rodando na sua GPU/RAM sem gastar cota da nuvem. <span class="click-cue">Configurar &rarr;</span></div>
           </div>
           <div class="card kpi clickable" onclick="navigateTo('quotas')" title="Clique para ver contas DeepSeek, OpenCode, Claude e Codex">
-            <div class="kpi-top"><span>DeepSeek / OpenCode</span><span class="tag">Tier 2</span></div>
+            <div class="kpi-top"><span class="ai-title" style="font-size:12px;"><svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" style="width:16px;height:16px;"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="4" x2="10" y2="20"/></svg>DeepSeek / OpenCode</span><span class="tag">Tier 2</span></div>
             <div class="kpi-val" style="color:var(--purple);font-size:20px;" id="kDeepSeek">Verificando...</div>
             <div class="kpi-desc">Alternativa ultra-econ&ocirc;mica para c&oacute;digo e tarefas m&eacute;dias. <span class="click-cue">Contas &rarr;</span></div>
           </div>
@@ -1389,8 +1396,8 @@
         <div>
           <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Paleta de Destaque</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" data-theme-btn="win11" onclick="setThemePreset('win11')">Windows 11 Fluent</button>
             <button class="btn" data-theme-btn="claude" onclick="setThemePreset('claude')">Claude Matte</button>
-            <button class="btn" data-theme-btn="cyan" onclick="setThemePreset('cyan')">Ocean Cyan</button>
             <button class="btn" data-theme-btn="emerald" onclick="setThemePreset('emerald')">Emerald FinOps</button>
             <button class="btn" data-theme-btn="violet" onclick="setThemePreset('violet')">Midnight Violet</button>
           </div>
@@ -1549,6 +1556,31 @@
 
     function healthPt(name) {
       return { green: "Saudável", yellow: "Atenção", red: "Crítico", gray: "Pausado" }[name] || "Saudável";
+    }
+
+    function aiIcon(kind, sz = 18) {
+      const s = `width:${sz}px;height:${sz}px;border-radius:5px;flex-shrink:0;`;
+      if (kind === "antigravity" || kind === "gemini_api" || kind === "gemini_cli") {
+        return `<img src="/assets/logo_antigravity.png" alt="Antigravity" style="${s}" />`;
+      }
+      if (kind === "claude" || kind === "claude_code") {
+        return `<img src="/assets/logo_claude.png" alt="Claude" style="${s}" />`;
+      }
+      if (kind === "ollama") {
+        return `<img src="/assets/logo_ollama.png" alt="Ollama" style="${s}background:#faf6f0;padding:1px;" />`;
+      }
+      if (kind === "codex" || kind === "openai_codex" || kind === "openai_gpt") {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" style="${s}"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>`;
+      }
+      if (kind === "opencode" || kind === "opencode_cli" || kind === "deepseek_api") {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" style="${s}"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="4" x2="10" y2="20"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="#60cdff" stroke-width="2" style="${s}"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
+    }
+
+    function shortAccountName(a, fallback) {
+      if (a && a.email) return a.email.split("@")[0];
+      return (a && a.label) ? a.label.replace(/^Antigravity\s*[—-]\s*/i, "") : fallback;
     }
 
     function esc(s) {
@@ -1723,11 +1755,11 @@
         const u5 = Math.round(g5.used_pct || 0), r5 = Math.round(g5.remaining_pct || 0);
         const uw = Math.round(gw.used_pct || 0), rw = Math.round(gw.remaining_pct || 0);
         const uc = Math.round(cw.used_pct || 0), rc = Math.round(cw.remaining_pct || 0);
-        const title = a.label || (idx === 0 ? "Conta A" : "Conta B");
+        const title = a.label || ("Antigravity " + (idx + 1));
         return `
           <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-size:13.5px;font-weight:700;color:${colors[idx % 2]};">${esc(title)}</span>
+              <span class="ai-title" style="font-size:13.5px;color:${colors[idx % 2]};">${aiIcon("antigravity", 18)}${esc(title)}</span>
               <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Sincronizado" : "Offline"}</span>
             </div>
             <div class="bar-block">
@@ -1754,7 +1786,7 @@
         barsHtml += `
           <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-size:13.5px;font-weight:700;color:var(--claude);">Claude Code (${esc(planTag)})</span>
+              <span class="ai-title" style="font-size:13.5px;color:#d97757;">${aiIcon("claude", 18)}Claude Code (${esc(planTag)})</span>
               <span class="tag ${claude.paid ? "claude" : ""}">${esc(claude.last_model || "claude")}</span>
             </div>
             <div class="bar-block" style="margin-bottom:0;">
@@ -1775,7 +1807,7 @@
         barsHtml += `
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-size:13.5px;font-weight:700;color:var(--ok);">OpenAI Codex (${esc(xPlan)})</span>
+              <span class="ai-title" style="font-size:13.5px;color:var(--ok);">${aiIcon("codex", 18)}OpenAI Codex (${esc(xPlan)})</span>
               <span class="tag ${codex.quota_ok ? "ok" : "warn"}">${codex.quota_ok ? "Cota Oficial" : "Sem sessao"}</span>
             </div>
             ${codex.quota_ok ? `
@@ -1820,9 +1852,11 @@
         </svg>
       `;
 
+      const lblA = shortAccountName(agy[0], "Antigravity 1");
+      const lblB = shortAccountName(agy[1], "Antigravity 2");
       document.getElementById("donutLegend").innerHTML = `
-        <span><span class="dot" style="background:#38bdf8;"></span>Conta A: <strong class="mono">${remA}%</strong></span>
-        <span><span class="dot" style="background:#d97757;"></span>Conta B: <strong class="mono">${remB}%</strong></span>
+        <span><span class="dot" style="background:#38bdf8;"></span>${esc(lblA)}: <strong class="mono">${remA}%</strong></span>
+        ${agy.length >= 2 ? `<span><span class="dot" style="background:#d97757;"></span>${esc(lblB)}: <strong class="mono">${remB}%</strong></span>` : ""}
         <span><span class="dot" style="background:rgba(255,255,255,0.15);"></span>Usado: <strong class="mono">${100 - avgRem}%</strong></span>
       `;
 
@@ -1830,7 +1864,7 @@
       const oc = m.opencode || {};
       const actItems = [
         ...agy.map((a, idx) => ({
-          name: idx === 0 ? "Antigravity A" : "Antigravity B",
+          name: "Antigravity (" + shortAccountName(a, String(idx + 1)) + ")",
           day: a.day_conversations || 0,
           week: a.week_conversations || 0,
           color: colors[idx % 2],
@@ -1890,7 +1924,7 @@
           return `
             <div class="card" style="margin-bottom:0;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-                <strong style="font-size:13.5px;">${esc(a.label)}</strong>
+                <strong class="ai-title" style="font-size:13.5px;">${aiIcon("antigravity", 20)}${esc(a.label)}</strong>
                 <div class="status-connect-group">
                   <span class="tag ${a.quota_ok ? "ok" : "warn"}">${a.quota_ok ? "Online" : "Offline"}</span>
                   <button class="btn-mini" onclick="connectProviderAccount('gemini_api', '${esc(a.email || a.label)}', '${esc(prof)}')" title="Fazer login ou trocar conta neste perfil">${a.quota_ok ? "Conectar Contas" : "Fazer Login"}</button>
@@ -1918,7 +1952,7 @@
         const clCard = `
           <div class="card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;">Claude Code (${esc((cl.subscription_type || "free").toUpperCase())})</strong>
+              <strong class="ai-title" style="font-size:13.5px;">${aiIcon("claude", 20)}Claude Code (${esc((cl.subscription_type || "free").toUpperCase())})</strong>
               <div class="status-connect-group">
                 <span class="tag ${clOnline ? "ok" : "warn"}">${clOnline ? "Online" : "Offline"}</span>
                 <button class="btn-mini" onclick="connectProviderAccount('claude_code')">${clOnline ? "Conectar Contas" : "Fazer Login"}</button>
@@ -1943,7 +1977,7 @@
         const cxCard = `
           <div class="card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;">OpenAI Codex (${esc((cx.plan_type || "free").toUpperCase())})</strong>
+              <strong class="ai-title" style="font-size:13.5px;">${aiIcon("codex", 20)}OpenAI Codex (${esc((cx.plan_type || "free").toUpperCase())})</strong>
               <div class="status-connect-group">
                 <span class="tag ${cx.quota_ok ? "ok" : "warn"}">${cx.quota_ok ? "Online" : "Offline"}</span>
                 <button class="btn-mini" onclick="connectProviderAccount('openai_codex')">${cx.quota_ok ? "Conectar Contas" : "Fazer Login"}</button>
@@ -1967,7 +2001,7 @@
         const ocCard = `
           <div class="card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;">OpenCode CLI (DeepSeek)</strong>
+              <strong class="ai-title" style="font-size:13.5px;">${aiIcon("opencode", 20)}OpenCode CLI (DeepSeek)</strong>
               <div class="status-connect-group">
                 <span class="tag ${oc.installed ? "ok" : "warn"}">${oc.installed ? "Online" : "Offline"}</span>
                 <button class="btn-mini" onclick="connectProviderAccount('opencode_cli')">${oc.installed ? "Abrir / Reconectar" : "Conectar"}</button>
@@ -1987,7 +2021,7 @@
         const ollamaCard = `
           <div class="card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;">Ollama Local (100% Gr&aacute;tis)</strong>
+              <strong class="ai-title" style="font-size:13.5px;">${aiIcon("ollama", 20)}Ollama Local (100% Gr&aacute;tis)</strong>
               <div class="status-connect-group">
                 <span class="tag ${ollamaUp ? "ok" : "warn"}">${ollamaUp ? "Online" : "Parado"}</span>
                 <button class="btn-mini" onclick="navigateTo('guide')">Configurar</button>
@@ -2281,10 +2315,10 @@
     }
 
     function applyAppearancePrefs() {
-      const theme = localStorage.getItem("tp_theme") || "claude";
+      const theme = localStorage.getItem("tp_theme") || "win11";
       const density = localStorage.getItem("tp_density") || "comfortable";
       currentChartStyle = localStorage.getItem("tp_chart_style") || "curve";
-      if (theme === "claude") document.body.removeAttribute("data-theme");
+      if (theme === "win11") document.body.removeAttribute("data-theme");
       else document.body.setAttribute("data-theme", theme);
       if (density === "comfortable") document.body.removeAttribute("data-density");
       else document.body.setAttribute("data-density", density);
@@ -2735,7 +2769,7 @@
           const paused = a.enabled === false;
           return `
           <tr style="${paused ? "opacity:0.65;" : ""}">
-            <td><strong>${esc(a.label)}</strong>${paused ? ' <span class="tag warn">Pausada</span>' : ""}</td>
+            <td><span class="ai-title">${aiIcon(a.provider_type, 18)}<strong>${esc(a.label)}</strong></span>${paused ? ' <span class="tag warn">Pausada</span>' : ""}</td>
             <td><span class="tag">${esc(PROV_LABELS[a.provider_type] || a.provider_type)}</span></td>
             <td><span class="tag ${paused ? "warn" : (st.ok ? "ok" : "warn")}">${paused ? "Pausada" : esc(st.text)}</span></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
