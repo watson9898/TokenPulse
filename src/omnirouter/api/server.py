@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -182,8 +183,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.12.1",
-        version="2.12.1",
+        title="TokenPulse v2.13",
+        version="2.13.0",
         description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
         lifespan=lifespan,
     )
@@ -193,7 +194,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
 
     def require_auth(authorization: str | None = Header(default=None)) -> None:
         expected = f"Bearer {state['cfg'].auth_token}"
-        if authorization != expected:
+        if not authorization or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="Token de autorizacao local invalido.")
 
     # ------------------------------------------------------------------
@@ -883,7 +884,9 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     @app.get("/v1/events/stream")
     async def api_events_stream(token: str | None = None, authorization: str | None = Header(default=None)):
         valid_token = state["cfg"].auth_token
-        if token != valid_token and authorization != f"Bearer {valid_token}":
+        token_ok = token is not None and hmac.compare_digest(token, valid_token)
+        auth_ok = authorization is not None and hmac.compare_digest(authorization, f"Bearer {valid_token}")
+        if not token_ok and not auth_ok:
             raise HTTPException(status_code=401, detail="Nao autorizado.")
 
         async def _gen() -> AsyncIterator[str]:

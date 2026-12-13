@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omnirouter-ai"
-version = "2.12.1"
+version = "2.13.0"
 description = "Gateway local inteligente de IA + Servidor MCP enxuto com roteamento em 5 niveis (Ollama + DeepSeek/OpenCode + Gemini Pro + Claude + Codex + NotebookLM MCP), cache, checkpoints e instalacao autonoma no Windows."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -3,33 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#151311" />
+  <meta name="theme-color" content="#0068b5" />
   <title>TokenPulse — Central Inteligente de Cotas &amp; IAs</title>
   <link rel="icon" href="/favicon.ico" />
   <style>
     :root {
-      color-scheme: dark;
-      --bg-base: #1c1c1c;
-      --bg-mica: rgba(32, 32, 32, 0.94);
-      --bg-card: rgba(43, 43, 43, 0.82);
-      --bg-card-hover: rgba(54, 54, 54, 0.92);
-      --bg-inset: rgba(25, 25, 25, 0.88);
-      --border: rgba(255, 255, 255, 0.075);
-      --border-strong: rgba(255, 255, 255, 0.15);
-      --text: #ffffff;
-      --text-soft: #d4d4d8;
-      --muted: #9ca3af;
-      --claude: #60cdff;
-      --claude-glow: rgba(96, 205, 255, 0.22);
-      --cyan: #60cdff;
-      --purple: #c084fc;
-      --ok: #6ccb5f;
-      --warn: #fce100;
-      --err: #ff99a4;
-      --radius: 10px;
+      color-scheme: light;
+      --bg-base: #f2f7fd;
+      --bg-mica: rgba(255, 255, 255, 0.88);
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fbff;
+      --bg-inset: #f0f6fc;
+      --border: rgba(15, 42, 85, 0.09);
+      --border-strong: rgba(15, 42, 85, 0.16);
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
+      --claude: #0068b5;
+      --claude-dark: #004e8c;
+      --claude-glow: rgba(0, 104, 181, 0.18);
+      --cyan: #0284c7;
+      --purple: #6d28d9;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+      --radius: 12px;
       --radius-sm: 8px;
       --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
       --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      --shadow-card: 0 2px 8px rgba(15, 42, 85, 0.05), 0 1px 2px rgba(15, 42, 85, 0.04);
+      --shadow-hover: 0 10px 26px rgba(0, 104, 181, 0.12), 0 2px 6px rgba(15, 42, 85, 0.05);
     }
 
     * { box-sizing: border-box; }
@@ -37,19 +40,19 @@
     body {
       font-family: var(--font-ui);
       background:
-        radial-gradient(960px 540px at 8% -12%, rgba(96, 205, 255, 0.09), transparent 62%),
-        radial-gradient(880px 520px at 95% 0%, rgba(192, 132, 252, 0.06), transparent 60%),
-        var(--bg-base);
+        radial-gradient(1080px 580px at 0% -8%, rgba(0, 120, 212, 0.15), transparent 60%),
+        radial-gradient(920px 520px at 100% 0%, rgba(14, 165, 233, 0.12), transparent 58%),
+        linear-gradient(160deg, #ebf3fe 0%, #f8fbff 46%, #e7f1fd 100%);
       background-attachment: fixed;
       color: var(--text);
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Windows 11 Shell Layout */
+    /* Windows 11 / Intel / Dell Native Shell Layout */
     .shell {
       display: grid;
-      grid-template-columns: 268px minmax(0, 1fr);
+      grid-template-columns: 278px minmax(0, 1fr);
       min-height: 100vh;
     }
     @media (max-width: 920px) {
@@ -58,7 +61,7 @@
       .main { padding: 16px 14px 28px; }
     }
 
-    /* Sidebar Fluent NavigationView */
+    /* Sidebar Windows 11 Light Mica NavigationView */
     .sidebar {
       position: sticky;
       top: 0;
@@ -70,8 +73,9 @@
       padding: 18px 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
       z-index: 20;
+      box-shadow: 2px 0 16px rgba(15, 42, 85, 0.04);
     }
     .brand {
       display: flex;
@@ -81,30 +85,30 @@
       border-bottom: 1px solid var(--border);
     }
     .brand-icon {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: linear-gradient(135deg, rgba(217, 119, 87, 0.25), rgba(56, 189, 248, 0.2));
-      border: 1px solid rgba(217, 119, 87, 0.45);
+      background: linear-gradient(135deg, #0078d4, #005a9e);
+      border: 1px solid rgba(0, 90, 158, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       flex-shrink: 0;
-      box-shadow: 0 0 18px var(--claude-glow);
+      box-shadow: 0 4px 12px rgba(0, 104, 181, 0.26);
     }
     .brand-icon img { width: 26px; height: 26px; object-fit: contain; }
-    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-    .brand-sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+    .brand-title { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: #0b2545; }
+    .brand-sub { font-size: 11px; color: var(--claude); font-family: var(--font-mono); font-weight: 600; }
 
-    .nav-group { display: flex; flex-direction: column; gap: 4px; }
+    .nav-group { display: flex; flex-direction: column; gap: 3px; }
     .nav-label {
       font-size: 10.5px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
       padding: 6px 10px 2px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .nav-btn {
       position: relative;
@@ -112,7 +116,7 @@
       align-items: center;
       gap: 10px;
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       background: transparent;
@@ -121,48 +125,48 @@
       font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: background-color 0.16s ease-out, border-color 0.16s ease-out, color 0.16s ease-out;
+      transition: background-color 0.16s cubic-bezier(0.2, 0, 0, 1), border-color 0.16s ease-out, color 0.16s ease-out;
       touch-action: manipulation;
     }
     button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [role="button"]:focus-visible {
       outline: 2px solid var(--claude);
       outline-offset: 2px;
     }
-    .nav-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    .nav-btn:hover { background: rgba(0, 104, 181, 0.07); color: #004e8c; }
     .nav-btn.active {
-      background: rgba(217, 119, 87, 0.14);
-      border-color: rgba(217, 119, 87, 0.32);
-      color: #fff;
+      background: rgba(0, 120, 212, 0.11);
+      border-color: rgba(0, 120, 212, 0.22);
+      color: #005a9e;
       font-weight: 600;
     }
     .nav-btn.active::before {
       content: "";
       position: absolute;
       left: 0;
-      top: 9px;
-      bottom: 9px;
-      width: 3px;
+      top: 8px;
+      bottom: 8px;
+      width: 3.5px;
       border-radius: 99px;
-      background: var(--claude);
-      box-shadow: 0 0 8px var(--claude);
+      background: linear-gradient(180deg, #0078d4, #005a9e);
     }
-    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.9; }
+    .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.88; }
     .badge-pill {
       margin-left: auto;
       font-size: 11px;
       font-family: var(--font-mono);
+      font-weight: 600;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(217, 119, 87, 0.22);
-      color: #fdba74;
+      background: rgba(0, 104, 181, 0.12);
+      color: #005a9e;
     }
 
     .sidebar-footer {
       margin-top: auto;
       padding: 12px;
-      border-radius: 12px;
-      background: var(--bg-inset);
-      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f5f9ff, #edf4fc);
+      border: 1px solid rgba(0, 104, 181, 0.13);
       font-size: 12px;
       display: flex;
       flex-direction: column;
@@ -176,13 +180,13 @@
       display: inline-block;
       margin-right: 6px;
       background: var(--ok);
-      box-shadow: 0 0 8px var(--ok);
+      box-shadow: 0 0 6px rgba(21, 128, 61, 0.45);
     }
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
     /* Main Content */
     .main {
-      padding: 22px 26px 36px;
+      padding: 22px 28px 36px;
       max-width: 1380px;
       width: 100%;
       min-width: 0;
@@ -196,82 +200,82 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 14px;
-      margin-bottom: 20px;
-      padding-bottom: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 15px;
       border-bottom: 1px solid var(--border);
     }
-    .page-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+    .page-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: #0b2545; text-wrap: balance; }
     .page-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 
     .mode-switcher {
       display: inline-flex;
       flex-wrap: wrap;
       max-width: 100%;
-      padding: 4px;
-      border-radius: 11px;
-      background: var(--bg-inset);
-      border: 1px solid var(--border);
-      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #e8f1fb;
+      border: 1px solid rgba(0, 104, 181, 0.15);
+      gap: 3px;
     }
     .mode-btn {
-      padding: 7px 13px;
-      border-radius: 8px;
+      padding: 6px 13px;
+      border-radius: 7px;
       border: none;
       background: transparent;
-      color: var(--muted);
+      color: var(--text-soft);
       font-size: 12.5px;
       font-weight: 600;
-      font-family: var(--font-mono);
       cursor: pointer;
       touch-action: manipulation;
       transition: background-color 0.16s ease-out, color 0.16s ease-out, box-shadow 0.16s ease-out;
     }
-    .mode-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+    .mode-btn:hover { color: #005a9e; background: rgba(255, 255, 255, 0.65); }
     .mode-btn.active {
-      background: linear-gradient(135deg, var(--claude), #c25e3e);
-      color: #fff;
-      box-shadow: 0 2px 12px rgba(217, 119, 87, 0.35);
+      background: linear-gradient(135deg, #0078d4, #005a9e);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 104, 181, 0.28);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: rgba(255, 255, 255, 0.05);
+      background: #ffffff;
       color: var(--text);
       border: 1px solid var(--border-strong);
-      border-radius: 9px;
+      border-radius: 8px;
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       touch-action: manipulation;
-      transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, transform 0.15s ease-out;
+      transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.15s ease-out;
     }
     .btn:not(:disabled):active { transform: scale(0.96); }
-    .btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); }
+    .btn:hover { background: #f1f7fe; border-color: rgba(0, 104, 181, 0.35); color: #004e8c; }
     .btn.primary {
-      background: linear-gradient(135deg, var(--claude), #b85636);
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #fff;
+      background: linear-gradient(135deg, #0078d4, #005a9e);
+      border-color: #005a9e;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 104, 181, 0.24);
     }
-    .btn.primary:hover { filter: brightness(1.08); }
-    .btn.ok { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
-    .btn.ok:hover { background: rgba(34, 197, 94, 0.26); }
-    .btn.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .btn.cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+    .btn.primary:hover { filter: brightness(1.06); color: #ffffff; }
+    .btn.ok { background: #ecfdf5; border-color: rgba(21, 128, 61, 0.35); color: #15803d; }
+    .btn.ok:hover { background: #dcfce7; color: #166534; }
+    .btn.err { background: #fef2f2; border-color: rgba(185, 28, 28, 0.32); color: #b91c1c; }
+    .btn.err:hover { background: #fee2e2; }
+    .btn.cyan { background: #eff6ff; border-color: rgba(0, 104, 181, 0.32); color: #0068b5; }
+    .btn.cyan:hover { background: #dbeafe; }
 
-    /* Cards & Glass Panels */
+    /* Cards — Windows 11 / Dell / Intel Elevated White Surfaces */
     .card {
       background: var(--bg-card);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
       margin-bottom: 16px;
       min-width: 0;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: var(--shadow-card);
     }
     .card-header {
       display: flex;
@@ -281,7 +285,7 @@
       gap: 10px;
       margin-bottom: 14px;
     }
-    .card-title { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; color: #0b2545; display: flex; align-items: center; gap: 8px; }
     .card-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
     .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
@@ -297,89 +301,73 @@
       overflow: hidden;
       padding: 16px 18px;
       margin-bottom: 0;
-      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+      transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), border-color 0.16s ease-out, box-shadow 0.16s ease-out;
     }
-    .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .kpi:hover { transform: translateY(-2px); border-color: rgba(0, 104, 181, 0.35); box-shadow: var(--shadow-hover); }
     .clickable {
       cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), border-color 0.16s ease-out, box-shadow 0.16s ease-out;
     }
     .clickable:hover {
       transform: translateY(-2px);
-      border-color: rgba(217, 119, 87, 0.55) !important;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(217, 119, 87, 0.18);
+      border-color: rgba(0, 104, 181, 0.42) !important;
+      box-shadow: var(--shadow-hover);
     }
     .clickable:active { transform: translateY(0px); }
     .click-cue {
       font-size: 11px;
       color: var(--claude);
-      opacity: 0.72;
+      opacity: 0.85;
       font-weight: 600;
       transition: opacity 0.15s, transform 0.15s;
     }
     .clickable:hover .click-cue { opacity: 1; transform: translateX(2px); }
-    .logo-quick { cursor: pointer; transition: transform 0.15s, filter 0.15s; }
-    .logo-quick:hover { transform: scale(1.12); filter: brightness(1.12); }
+    .ai-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #0b2545; }
+    .ai-title img, .ai-title svg { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; outline: 1px solid rgba(0, 0, 0, 0.08); }
 
-    /* Editable Appearance Presets */
-    body[data-theme="claude"] {
-      --bg-base: #151311;
-      --bg-mica: rgba(29, 26, 22, 0.90);
-      --bg-card: rgba(36, 32, 27, 0.84);
-      --claude: #d97757;
-      --claude-glow: rgba(217, 119, 87, 0.24);
-    }
-    body[data-theme="emerald"] { --claude: #34d399; --claude-glow: rgba(52, 211, 153, 0.24); }
-    body[data-theme="violet"] { --claude: #a78bfa; --claude-glow: rgba(167, 139, 250, 0.24); }
-    .ai-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-    .ai-title img, .ai-title svg { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; }
-    body[data-density="compact"] .card { padding: 13px 15px; margin-bottom: 12px; }
-    body[data-density="compact"] .kpi { padding: 12px 14px; }
-    body[data-density="compact"] .kpi-val { font-size: 22px; margin: 4px 0 2px; }
-    body[data-density="compact"] .main { padding: 16px 20px; }
-
-    /* Windows 11 Native Fluent Polish */
+    /* Sidebar Labeled AI Dock */
     .ai-dock {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
       padding: 8px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f2f7fd;
+      border: 1px solid rgba(0, 104, 181, 0.12);
     }
     .ai-chip {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 7px 6px;
+      gap: 5px;
+      padding: 6px 7px;
       min-height: 32px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.02);
-      color: var(--text-soft);
+      border-radius: 7px;
+      border: 1px solid rgba(15, 42, 85, 0.08);
+      background: #ffffff;
+      color: var(--text);
       font-size: 10.5px;
       font-weight: 600;
       touch-action: manipulation;
       cursor: pointer;
-      transition: background 0.14s, border-color 0.14s, transform 0.14s;
+      transition: background-color 0.14s ease-out, border-color 0.14s ease-out, transform 0.14s ease-out, box-shadow 0.14s ease-out;
       overflow: hidden;
       text-align: left;
       white-space: nowrap;
     }
     .ai-chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
     .ai-chip:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: var(--border-strong);
-      color: #fff;
+      background: #ebf4ff;
+      border-color: rgba(0, 104, 181, 0.35);
+      color: #004e8c;
       transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(0, 104, 181, 0.10);
     }
     .ai-chip img, .ai-chip svg { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
     .ai-chip .ai-dot {
       width: 6px; height: 6px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
-      background: #64748b;
+      background: #cbd5e1;
     }
-    .ai-chip .ai-dot.on { background: var(--ok); box-shadow: 0 0 6px rgba(34, 197, 94, 0.7); }
+    .ai-chip .ai-dot.on { background: #16a34a; box-shadow: 0 0 6px rgba(22, 163, 74, 0.55); }
     .legend-chip {
       display: inline-flex;
       align-items: center;
@@ -387,14 +375,15 @@
       padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.03);
+      background: #f8fbff;
       color: var(--text-soft);
       font-size: 11.5px;
+      font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+      transition: opacity 0.15s, border-color 0.15s, background-color 0.15s;
     }
-    .legend-chip:hover { background: rgba(255, 255, 255, 0.07); }
-    .legend-chip.off { opacity: 0.38; text-decoration: line-through; }
+    .legend-chip:hover { background: #ebf4ff; border-color: rgba(0, 104, 181, 0.35); }
+    .legend-chip.off { opacity: 0.4; text-decoration: line-through; }
     .toast-bar {
       position: fixed;
       right: 22px;
@@ -403,60 +392,65 @@
       display: none;
       align-items: center;
       gap: 10px;
-      padding: 10px 16px;
+      padding: 11px 16px;
       border-radius: 10px;
-      background: rgba(28, 25, 23, 0.96);
-      border: 1px solid rgba(217, 119, 87, 0.55);
-      color: #fff;
+      background: #0b2545;
+      border: 1px solid #0078d4;
+      color: #ffffff;
       font-size: 12.5px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(12px);
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(11, 37, 69, 0.28);
     }
-    .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
-    .kpi-val { font-size: 26px; font-weight: 700; font-family: var(--font-mono); margin: 8px 0 4px; letter-spacing: -0.02em; }
-    .kpi-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; margin: 8px 0 4px; letter-spacing: -0.02em; color: #0b2545; }
+    .kpi-desc { font-size: 11.5px; color: var(--muted); line-height: 1.38; }
     .tag {
       font-size: 10.5px;
       font-family: var(--font-mono);
+      font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.04);
+      background: #f1f5f9;
       color: var(--text-soft);
     }
-    .tag.ok { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
-    .tag.warn { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.35); color: #fcd34d; }
-    .tag.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
-    .tag.claude { background: rgba(217, 119, 87, 0.18); border-color: rgba(217, 119, 87, 0.4); color: #fdba74; }
+    .tag.ok { background: #ecfdf5; border-color: rgba(21, 128, 61, 0.3); color: #15803d; }
+    .tag.warn { background: #fffbeb; border-color: rgba(180, 83, 9, 0.3); color: #b45309; }
+    .tag.err { background: #fef2f2; border-color: rgba(185, 28, 28, 0.3); color: #b91c1c; }
+    .tag.claude { background: #eff6ff; border-color: rgba(0, 104, 181, 0.3); color: #0068b5; }
 
-    /* Hero Recommendation Banner */
+    /* Hero Recommendation Banner — Signature Intel/Dell/Windows Blue Gradient */
     .hero-rec {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 14px;
-      padding: 15px 18px;
+      padding: 16px 20px;
       border-radius: var(--radius);
-      border: 1px solid rgba(217, 119, 87, 0.34);
-      background: linear-gradient(90deg, rgba(217, 119, 87, 0.16), rgba(239, 231, 218, 0.06) 65%, rgba(29, 26, 22, 0.78));
+      border: 1px solid rgba(0, 90, 158, 0.35);
+      background: linear-gradient(135deg, #005a9e 0%, #0078d4 54%, #0284c7 100%);
+      color: #ffffff;
       margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 104, 181, 0.22);
     }
-    .hero-rec-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: #fdba74; font-family: var(--font-mono); font-weight: 700; }
-    .hero-rec-main { font-size: 16px; font-weight: 700; margin-top: 3px; }
-    .hero-rec-sub { font-size: 12.5px; color: var(--text-soft); margin-top: 2px; }
+    .hero-rec-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #dbeafe; font-family: var(--font-mono); font-weight: 700; }
+    .hero-rec-main { font-size: 17px; font-weight: 700; margin-top: 3px; color: #ffffff; }
+    .hero-rec-sub { font-size: 12.5px; color: rgba(255, 255, 255, 0.90); margin-top: 3px; }
+    .hero-rec .click-cue { color: #e0f2fe; }
+    .hero-rec .tag.ok { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.4); color: #ffffff; }
 
     /* Progress Bars */
     .bar-block { margin: 11px 0; }
     .bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; margin-bottom: 5px; color: var(--text-soft); }
-    .bar-track { height: 9px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; }
+    .bar-track { height: 9px; background: #e2ecf8; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 
     /* Inset Panel */
     .inset {
       background: var(--bg-inset);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid rgba(0, 104, 181, 0.11);
+      border-radius: 10px;
       padding: 14px 16px;
       min-width: 0;
     }
@@ -469,8 +463,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(6px);
       z-index: 999;
       align-items: center;
       justify-content: center;
@@ -478,7 +472,7 @@
       overscroll-behavior: contain;
     }
 
-    /* Connect Accounts Hub (Cotas Detalhadas) */
+    /* Connect Accounts Hub */
     .quotas-status-bar {
       display: flex;
       justify-content: space-between;
@@ -488,8 +482,9 @@
       padding: 14px 18px;
       margin-bottom: 16px;
       border-radius: var(--radius);
-      background: linear-gradient(90deg, rgba(34, 197, 94, 0.10), rgba(217, 119, 87, 0.08) 60%, rgba(29, 26, 22, 0.8));
-      border: 1px solid rgba(34, 197, 94, 0.25);
+      background: linear-gradient(90deg, #eff6ff, #ffffff 65%, #f0fdf4);
+      border: 1px solid rgba(0, 104, 181, 0.22);
+      box-shadow: var(--shadow-card);
     }
     .status-connect-group {
       display: inline-flex;
@@ -501,17 +496,17 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      border: 1px solid rgba(217, 119, 87, 0.45);
-      background: rgba(217, 119, 87, 0.16);
-      color: #fdba74;
+      border: 1px solid rgba(0, 104, 181, 0.32);
+      background: #eff6ff;
+      color: #005a9e;
       transition: background-color 0.15s ease-out, color 0.15s ease-out;
     }
-    .btn-mini:hover { background: rgba(217, 119, 87, 0.30); color: #fff; }
+    .btn-mini:hover { background: #0078d4; color: #ffffff; border-color: #0078d4; }
     .connect-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -522,24 +517,24 @@
     @media (max-width: 680px) { .connect-grid { grid-template-columns: minmax(0, 1fr); } }
     .connect-card {
       background: var(--bg-inset);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid rgba(0, 104, 181, 0.13);
+      border-radius: 10px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
-      transition: border-color 0.16s ease-out, transform 0.16s ease-out;
+      transition: border-color 0.16s ease-out, transform 0.16s ease-out, box-shadow 0.16s ease-out;
     }
-    .connect-card:hover { border-color: rgba(217, 119, 87, 0.45); transform: translateY(-1px); }
+    .connect-card:hover { border-color: rgba(0, 104, 181, 0.4); transform: translateY(-1px); box-shadow: var(--shadow-card); }
     .connect-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .connect-card-title { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .connect-card-title { font-weight: 700; font-size: 13.5px; color: #0b2545; }
     .connect-card-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
     .add-card-slot {
       width: 100%;
       font-family: inherit;
-      border: 1.5px dashed rgba(217, 119, 87, 0.42);
-      background: rgba(217, 119, 87, 0.05);
+      border: 1.5px dashed rgba(0, 104, 181, 0.35);
+      background: #f4f9ff;
       border-radius: var(--radius);
       padding: 18px 20px;
       display: flex;
@@ -553,38 +548,42 @@
       min-height: 148px;
     }
     .add-card-slot:hover {
-      background: rgba(217, 119, 87, 0.12);
-      border-color: rgba(217, 119, 87, 0.75);
+      background: #e6f2ff;
+      border-color: #0078d4;
       transform: translateY(-2px);
     }
 
     /* Tables */
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
-    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    th { color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tbody tr:hover { background: #f4f9ff; }
 
     /* Inputs & Terminal Output */
-    textarea, input[type="text"], input[type="password"] {
+    textarea, input[type="text"], input[type="password"], input[type="number"] {
       width: 100%;
-      background: var(--bg-inset);
+      background: #ffffff;
       border: 1px solid var(--border-strong);
       color: var(--text);
-      border-radius: 10px;
-      padding: 11px 13px;
+      border-radius: 8px;
+      padding: 10px 12px;
       font-size: 13.5px;
       font-family: var(--font-ui);
-      transition: border-color 0.15s ease-out;
+      transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
     }
-    textarea:focus, input[type="text"]:focus, input[type="password"]:focus { border-color: var(--claude); }
+    textarea:focus, input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus {
+      border-color: #0078d4;
+      box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.14);
+      outline: none;
+    }
     pre.terminal {
-      background: #05070c;
-      border: 1px solid var(--border-strong);
+      background: #f0f6fc;
+      border: 1px solid rgba(0, 104, 181, 0.18);
       border-radius: 10px;
       padding: 14px;
       font-family: var(--font-mono);
       font-size: 12px;
-      color: #d1fae5;
+      color: #0c4a6e;
       overflow: auto;
       max-height: 260px;
       margin: 12px 0 0;
@@ -599,43 +598,41 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     .approval-item {
-      background: var(--bg-inset);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid rgba(180, 83, 9, 0.3);
+      border-radius: 10px;
       padding: 14px;
       margin-bottom: 10px;
     }
     .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
     .guide-step {
       background: var(--bg-inset);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid rgba(0, 104, 181, 0.12);
+      border-radius: 10px;
       padding: 14px;
     }
-    .guide-step h4 { margin: 0 0 6px; font-size: 13.5px; color: #fdba74; }
+    .guide-step h4 { margin: 0 0 6px; font-size: 13.5px; color: #005a9e; }
     .guide-step p { margin: 0; font-size: 12.5px; color: var(--text-soft); line-height: 1.5; }
 
     .mode-desc-bar {
       font-size: 12px;
       color: var(--text-soft);
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(255, 255, 255, 0.82);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 7px 12px;
+      padding: 8px 13px;
       margin-bottom: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
+      box-shadow: 0 1px 3px rgba(15, 42, 85, 0.04);
     }
     @media (prefers-reduced-motion: reduce) {
-      .view, .kpi, .clickable, .click-cue, .logo-quick, .ai-chip, .btn, .mode-btn, .nav-btn, .bar-fill, .connect-card, .add-card-slot, .legend-chip {
+      .view, .kpi, .clickable, .click-cue, .ai-chip, .btn, .mode-btn, .nav-btn, .bar-fill, .connect-card, .add-card-slot, .legend-chip {
         animation: none !important;
         transition: none !important;
-      }
-      .kpi:hover, .clickable:hover, .logo-quick:hover, .ai-chip:hover, .connect-card:hover, .add-card-slot:hover, .btn:active {
-        transform: none !important;
       }
     }
   </style>
@@ -648,7 +645,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TokenPulse" width="26" height="26" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.12 &bull; Windows 11 Native</div>
+          <div class="brand-sub">v2.13 &bull; Windows 11 Native</div>
         </div>
       </div>
       <div class="ai-dock" title="IAs integradas — clique para gerenciar">
@@ -665,7 +662,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span>OpenCode</span><span id="dotOpenCode" class="ai-dot"></span>
         </button>
         <button type="button" class="ai-chip" onclick="navigateTo('guide')" title="Ollama Local (Grátis)">
-          <img src="/assets/logo_ollama.png" alt="" width="16" height="16" style="background:#faf6f0;padding:1px;" /><span>Ollama</span><span id="dotOllama" class="ai-dot"></span>
+          <img src="/assets/logo_ollama.png" alt="" width="16" height="16" style="background:#ffffff;padding:1px;border:1px solid rgba(15,42,85,0.12);" /><span>Ollama</span><span id="dotOllama" class="ai-dot"></span>
         </button>
         <button type="button" class="ai-chip" onclick="navigateTo('arsenal')" title="NotebookLM (Gemini Notebook MCP)">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>NotebookLM</span><span id="dotNlm" class="ai-dot"></span>
@@ -708,10 +705,6 @@
         <button class="nav-btn" onclick="syncEverything(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           Atualizar Cotas Agora
-        </button>
-        <button class="nav-btn" onclick="openAppearanceModal()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.5-1.5 3.5-3 3.5h-1.8a2 2 0 0 0-1.9 2.6c.4 1.3-.5 3.9-3.3 3.9z"/></svg>
-          Apar&ecirc;ncia &amp; Filtros
         </button>
         <button class="nav-btn" data-view="setup" onclick="switchView('setup', this); loadSetupDiagnostic();">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -779,11 +772,11 @@
         <div class="grid4">
           <div class="card kpi clickable" onclick="scrollToSavingsChart()" title="Clique para focar no gráfico de economia">
             <div class="kpi-top"><span>Tokens Economizados</span><span class="tag claude">FinOps</span></div>
-            <div class="kpi-val" style="color:#fdba74;" id="kSaved">0</div>
+            <div class="kpi-val" style="color:#0068b5;" id="kSaved">0</div>
             <div class="kpi-desc">Tokens poupados desviando tarefas simples para Cache e IA Local. <span class="click-cue">Gr&aacute;fico &darr;</span></div>
           </div>
           <div class="card kpi clickable" onclick="navigateTo('guide')" title="Clique para configurar modelo Ollama ideal para seu PC">
-            <div class="kpi-top"><span class="ai-title" style="font-size:12px;"><img src="/assets/logo_ollama.png" style="width:16px;height:16px;background:#faf6f0;padding:1px;" />Ollama Local (Gr&aacute;tis)</span><span id="kOllamaTag" class="tag">Tier 1</span></div>
+            <div class="kpi-top"><span class="ai-title" style="font-size:12px;"><img src="/assets/logo_ollama.png" alt="" width="16" height="16" style="width:16px;height:16px;background:#ffffff;padding:1px;border:1px solid rgba(15,42,85,0.12);" />Ollama Local (Gr&aacute;tis)</span><span id="kOllamaTag" class="tag">Tier 1</span></div>
             <div class="kpi-val" style="color:var(--cyan);font-size:20px;" id="kOllama">Verificando...</div>
             <div class="kpi-desc">Modelo local rodando na sua GPU/RAM sem gastar cota da nuvem. <span class="click-cue">Configurar &rarr;</span></div>
           </div>
@@ -794,7 +787,7 @@
           </div>
           <div class="card kpi clickable" onclick="navigateTo('tools')" title="Clique para testar roteamento e MCP no Simulador">
             <div class="kpi-top"><span>Cache / Delega&ccedil;&otilde;es MCP</span><span class="tag ok">Ativo</span></div>
-            <div class="kpi-val" style="color:#86efac;" id="kCache">0 / 0</div>
+            <div class="kpi-val" style="color:#15803d;" id="kCache">0 / 0</div>
             <div class="kpi-desc">Respostas instant&acirc;neas em cache e chamadas roteadas via MCP. <span class="click-cue">Simulador &rarr;</span></div>
           </div>
         </div>
@@ -832,7 +825,7 @@
           <div id="ytChartWrap" style="position:relative;width:100%;min-height:230px;">
             <div style="color:var(--muted);padding:40px 0;text-align:center;">Carregando consumo por hora...</div>
           </div>
-          <div id="ytPinnedBar" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:rgba(217,119,87,0.10);border:1px solid rgba(217,119,87,0.38);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div id="ytPinnedBar" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:#eff6ff;border:1px solid rgba(0,104,181,0.28);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
             <div id="ytPinnedInfo" style="font-size:12.5px;"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn primary" style="padding:5px 10px;font-size:12px;" onclick="navigateTo('tools')">Abrir Simulador &rarr;</button>
@@ -1187,7 +1180,7 @@
                 </ol>
               </div>
               <div>
-                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">agy --effort medium</div>
+                <div class="mono" style="font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;margin-bottom:8px;">agy --effort medium</div>
                 <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'agy --effort medium')">Copiar Comando CLI</button>
               </div>
             </div>
@@ -1210,7 +1203,7 @@
                 </ol>
               </div>
               <div>
-                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">npm install -g @anthropic-ai/claude-code</div>
+                <div class="mono" style="font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;margin-bottom:8px;">npm install -g @anthropic-ai/claude-code</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g @anthropic-ai/claude-code')">Copiar Instala&ccedil;&atilde;o</button>
                   <a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">Docs Oficiais</a>
@@ -1236,7 +1229,7 @@
                 </ol>
               </div>
               <div>
-                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">winget install -e --id Ollama.Ollama &amp;&amp; ollama pull qwen2.5:3b</div>
+                <div class="mono" style="font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;margin-bottom:8px;">winget install -e --id Ollama.Ollama &amp;&amp; ollama pull qwen2.5:3b</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'winget install -e --id Ollama.Ollama && ollama pull qwen2.5:3b')">Copiar Instala&ccedil;&atilde;o</button>
                   <a href="https://ollama.com" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">Site Oficial</a>
@@ -1261,7 +1254,7 @@
                 </ol>
               </div>
               <div>
-                <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;margin-bottom:8px;">npm install -g opencode-ai</div>
+                <div class="mono" style="font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;margin-bottom:8px;">npm install -g opencode-ai</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g opencode-ai')">Copiar Instala&ccedil;&atilde;o</button>
                   <a href="https://github.com/opencode-ai/opencode" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">GitHub</a>
@@ -1286,7 +1279,7 @@
                 </ol>
               </div>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <div class="mono" style="flex:1;min-width:220px;font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;">npm install -g @openai/codex</div>
+                <div class="mono" style="flex:1;min-width:220px;font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;">npm install -g @openai/codex</div>
                 <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g @openai/codex')">Copiar Instala&ccedil;&atilde;o</button>
                 <a href="https://github.com/openai/codex" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">GitHub Oficial</a>
               </div>
@@ -1325,7 +1318,7 @@
           <div id="hwGrid" class="grid4" style="margin-bottom:14px;">
             <div class="inset"><small style="color:var(--muted);">Carregando hardware...</small></div>
           </div>
-          <div id="hwRecBox" class="inset" style="border-color:rgba(217,119,87,0.35);background:linear-gradient(90deg, rgba(217,119,87,0.10), rgba(21,18,16,0.85));">
+          <div id="hwRecBox" class="inset" style="border-color:rgba(0,104,181,0.28);background:linear-gradient(90deg, #eff6ff, #ffffff);">
             <small style="color:var(--muted);">Calculando melhor modelo Ollama para este PC...</small>
           </div>
         </div>
@@ -1384,49 +1377,11 @@
 
   <!-- Windows 11 Native Toast -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
-
-  <!-- Modal Editor de Aparencia & Filtros -->
-  <div id="appearanceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appearanceModalTitle" onclick="if(event.target===this)this.style.display='none'">
-    <div class="card" style="max-width:480px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
-      <div class="card-header">
-        <h3 id="appearanceModalTitle" class="card-title">Personalizar Apar&ecirc;ncia &amp; Filtros</h3>
-        <button type="button" class="btn" aria-label="Fechar" style="padding:4px 10px;" onclick="document.getElementById('appearanceModal').style.display='none'">&times;</button>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:14px;font-size:13px;">
-        <div>
-          <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Paleta de Destaque</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn" data-theme-btn="win11" onclick="setThemePreset('win11')">Windows 11 Fluent</button>
-            <button class="btn" data-theme-btn="claude" onclick="setThemePreset('claude')">Claude Matte</button>
-            <button class="btn" data-theme-btn="emerald" onclick="setThemePreset('emerald')">Emerald FinOps</button>
-            <button class="btn" data-theme-btn="violet" onclick="setThemePreset('violet')">Midnight Violet</button>
-          </div>
-        </div>
-        <div>
-          <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Densidade do Painel</label>
-          <div style="display:flex;gap:8px;">
-            <button class="btn" data-density-btn="comfortable" onclick="setDensityPreset('comfortable')">Confort&aacute;vel</button>
-            <button class="btn" data-density-btn="compact" onclick="setDensityPreset('compact')">Compacto (Mais dados)</button>
-          </div>
-        </div>
-        <div>
-          <label style="display:block;color:var(--muted);margin-bottom:6px;font-size:12px;">Visualiza&ccedil;&atilde;o do Gr&aacute;fico de Economia</label>
-          <div style="display:flex;gap:8px;">
-            <button class="btn" onclick="setChartStyle('curve')">Curva Suave (YouTube Studio)</button>
-            <button class="btn" onclick="setChartStyle('bars')">Barras Interativas</button>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);">
-          <button class="btn" onclick="resetAppearancePrefs()">Restaurar Padr&atilde;o</button>
-          <button class="btn primary" onclick="document.getElementById('appearanceModal').style.display='none'">Concluir</button>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- Modal Editar Conta -->
   <div id="editAccountModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editAccountModalTitle" onclick="if(event.target===this)this.style.display='none'">
-    <div class="card" style="max-width:460px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
+    <div class="card" style="max-width:460px;width:100%;margin:0;border-color:rgba(0,104,181,0.28);">
       <div class="card-header">
         <h3 id="editAccountModalTitle" class="card-title">Editar Conta Monitorada</h3>
         <button type="button" class="btn" aria-label="Fechar" style="padding:4px 10px;" onclick="document.getElementById('editAccountModal').style.display='none'">&times;</button>
@@ -1462,7 +1417,7 @@
 
   <!-- Modal Apoiar Projeto & Sobre o Autor -->
   <div id="supportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle" onclick="if(event.target===this)this.style.display='none'">
-    <div class="card" style="max-width:500px;width:100%;margin:0;border-color:rgba(217,119,87,0.45);">
+    <div class="card" style="max-width:500px;width:100%;margin:0;border-color:rgba(0,104,181,0.28);">
       <div class="card-header">
         <h3 id="supportModalTitle" class="card-title">&#9829; Apoie o TokenPulse &amp; Outros Projetos</h3>
         <button type="button" class="btn" aria-label="Fechar" style="padding:4px 10px;" onclick="document.getElementById('supportModal').style.display='none'">&times;</button>
@@ -1561,13 +1516,13 @@
     function aiIcon(kind, sz = 18) {
       const s = `width:${sz}px;height:${sz}px;border-radius:5px;flex-shrink:0;`;
       if (kind === "antigravity" || kind === "gemini_api" || kind === "gemini_cli") {
-        return `<img src="/assets/logo_antigravity.png" alt="Antigravity" style="${s}" />`;
+        return `<img src="/assets/logo_antigravity.png" alt="Antigravity" width="${sz}" height="${sz}" style="${s}" />`;
       }
       if (kind === "claude" || kind === "claude_code") {
-        return `<img src="/assets/logo_claude.png" alt="Claude" style="${s}" />`;
+        return `<img src="/assets/logo_claude.png" alt="Claude" width="${sz}" height="${sz}" style="${s}" />`;
       }
       if (kind === "ollama") {
-        return `<img src="/assets/logo_ollama.png" alt="Ollama" style="${s}background:#faf6f0;padding:1px;" />`;
+        return `<img src="/assets/logo_ollama.png" alt="Ollama" width="${sz}" height="${sz}" style="${s}background:#ffffff;padding:1px;border:1px solid rgba(15,42,85,0.12);" />`;
       }
       if (kind === "codex" || kind === "openai_codex" || kind === "openai_gpt") {
         return `<svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" style="${s}"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>`;
@@ -1842,13 +1797,13 @@
           <defs>
             <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           </defs>
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="rgba(255,255,255,0.07)" stroke-width="18" />
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#e2ecf8" stroke-width="18" />
           <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#38bdf8" stroke-width="18" stroke-linecap="round"
             stroke-dasharray="${Math.max(0, dashA - 2)} ${circ}" stroke-dashoffset="0" transform="rotate(-90 ${cx} ${cy})" filter="url(#glow)" />
           <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#d97757" stroke-width="18" stroke-linecap="round"
             stroke-dasharray="${Math.max(0, dashB - 2)} ${circ}" stroke-dashoffset="${-dashA}" transform="rotate(-90 ${cx} ${cy})" filter="url(#glow)" />
-          <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#f8fafc" font-size="28" font-weight="700" font-family="Cascadia Code, monospace">${avgRem}%</text>
-          <text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#8b95a7" font-size="11.5">pool livre semanal</text>
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#0b2545" font-size="28" font-weight="700" font-family="Cascadia Code, monospace">${avgRem}%</text>
+          <text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#64748b" font-size="11.5">pool livre semanal</text>
         </svg>
       `;
 
@@ -1857,7 +1812,7 @@
       document.getElementById("donutLegend").innerHTML = `
         <span><span class="dot" style="background:#38bdf8;"></span>${esc(lblA)}: <strong class="mono">${remA}%</strong></span>
         ${agy.length >= 2 ? `<span><span class="dot" style="background:#d97757;"></span>${esc(lblB)}: <strong class="mono">${remB}%</strong></span>` : ""}
-        <span><span class="dot" style="background:rgba(255,255,255,0.15);"></span>Usado: <strong class="mono">${100 - avgRem}%</strong></span>
+        <span><span class="dot" style="background:#cbd5e1;"></span>Usado: <strong class="mono">${100 - avgRem}%</strong></span>
       `;
 
       // Activity Bar Chart (Today vs Week conversations)
@@ -1931,15 +1886,15 @@
                 </div>
               </div>
               <div class="bar-block" style="margin:6px 0;">
-                <div class="bar-head"><span>5h Gemini (${esc(g5.countdown || "—")})</span><strong class="mono" style="color:#fff;">${p5}%</strong></div>
+                <div class="bar-head"><span>5h Gemini (${esc(g5.countdown || "—")})</span><strong class="mono" style="color:var(--text);">${p5}%</strong></div>
                 <div class="bar-track"><div class="bar-fill" style="width:${p5}%;background:${barColor(p5)};"></div></div>
               </div>
               <div class="bar-block" style="margin:6px 0;">
-                <div class="bar-head"><span>Semanal Gemini (${esc(gw.countdown || "—")})</span><strong class="mono" style="color:#fff;">${pw}%</strong></div>
+                <div class="bar-head"><span>Semanal Gemini (${esc(gw.countdown || "—")})</span><strong class="mono" style="color:var(--text);">${pw}%</strong></div>
                 <div class="bar-track"><div class="bar-fill" style="width:${pw}%;background:${barColor(pw)};"></div></div>
               </div>
               <div class="mono" style="font-size:12px;color:var(--text-soft);margin-top:8px;line-height:1.55;">
-                Semanal Claude: <strong style="color:#fff;">${pc}%</strong> livre<br>
+                Semanal Claude: <strong style="color:var(--text);">${pc}%</strong> livre<br>
                 Conversas: ${a.day_conversations || 0} hoje &bull; ${a.week_conversations || 0} sem &bull; ${a.total_conversations || 0} total
               </div>
             </div>
@@ -1959,13 +1914,13 @@
               </div>
             </div>
             <div class="bar-block" style="margin:6px 0;">
-              <div class="bar-head"><span>Janela 5h (est. &bull; ${cl.window_5h_messages || 0} msgs)</span><strong class="mono" style="color:#fff;">${clPct}%</strong></div>
+              <div class="bar-head"><span>Janela 5h (est. &bull; ${cl.window_5h_messages || 0} msgs)</span><strong class="mono" style="color:var(--text);">${clPct}%</strong></div>
               <div class="bar-track"><div class="bar-fill" style="width:${clPct}%;background:${barColor(clPct)};"></div></div>
             </div>
             <div class="mono" style="font-size:12px;color:var(--text-soft);margin-top:8px;line-height:1.55;">
-              Modelo: <strong style="color:#fff;">${esc(cl.last_model || "claude")}</strong><br>
-              Hoje: <strong style="color:#fff;">${cl.day_messages || 0}</strong> msgs (${(cl.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Semana: <strong style="color:#fff;">${cl.week_messages || 0}</strong> msgs &bull; ${cl.total_sessions || 0} sess&otilde;es
+              Modelo: <strong style="color:var(--text);">${esc(cl.last_model || "claude")}</strong><br>
+              Hoje: <strong style="color:var(--text);">${cl.day_messages || 0}</strong> msgs (${(cl.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Semana: <strong style="color:var(--text);">${cl.week_messages || 0}</strong> msgs &bull; ${cl.total_sessions || 0} sess&otilde;es
             </div>
           </div>
         `;
@@ -1985,14 +1940,14 @@
             </div>
             ${cx.quota_ok ? `
               <div class="bar-block" style="margin:6px 0;">
-                <div class="bar-head"><span>${esc(cxp.window_label || "Janela")} (${esc(cxp.countdown || "—")})</span><strong class="mono" style="color:#fff;">${cxPct}%</strong></div>
+                <div class="bar-head"><span>${esc(cxp.window_label || "Janela")} (${esc(cxp.countdown || "—")})</span><strong class="mono" style="color:var(--text);">${cxPct}%</strong></div>
                 <div class="bar-track"><div class="bar-fill" style="width:${cxPct}%;background:${barColor(cxPct)};"></div></div>
               </div>
             ` : `<div style="font-size:12px;color:var(--muted);margin:8px 0;">Fa&ccedil;a login no Codex para monitorar sua cota oficial.</div>`}
             <div class="mono" style="font-size:12px;color:var(--text-soft);margin-top:8px;line-height:1.55;">
-              ${cxs.window_minutes ? `${esc(cxs.window_label || "Secundaria")}: <strong style="color:#fff;">${Math.round(cxs.remaining_pct ?? 100)}%</strong> livre (${esc(cxs.countdown || "—")})<br>` : ""}
-              Hoje: <strong style="color:#fff;">${cx.day_sessions || 0}</strong> sess&otilde;es (${(cx.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Semana: <strong style="color:#fff;">${cx.week_sessions || 0}</strong> sess&otilde;es &bull; ${cx.total_sessions || 0} total
+              ${cxs.window_minutes ? `${esc(cxs.window_label || "Secundaria")}: <strong style="color:var(--text);">${Math.round(cxs.remaining_pct ?? 100)}%</strong> livre (${esc(cxs.countdown || "—")})<br>` : ""}
+              Hoje: <strong style="color:var(--text);">${cx.day_sessions || 0}</strong> sess&otilde;es (${(cx.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Semana: <strong style="color:var(--text);">${cx.week_sessions || 0}</strong> sess&otilde;es &bull; ${cx.total_sessions || 0} total
             </div>
           </div>
         `;
@@ -2008,9 +1963,9 @@
               </div>
             </div>
             <div class="mono" style="font-size:12px;color:var(--text-soft);line-height:1.65;">
-              Modelo: <strong style="color:#fff;">${esc(oc.last_model || "DeepSeek Free")}</strong><br>
-              Hoje: <strong style="color:#fff;">${oc.day_messages || 0}</strong> msgs (${(oc.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
-              Semana: <strong style="color:#fff;">${oc.week_messages || 0}</strong> msgs (${(oc.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Modelo: <strong style="color:var(--text);">${esc(oc.last_model || "DeepSeek Free")}</strong><br>
+              Hoje: <strong style="color:var(--text);">${oc.day_messages || 0}</strong> msgs (${(oc.day_tokens || 0).toLocaleString("pt-BR")} tok)<br>
+              Semana: <strong style="color:var(--text);">${oc.week_messages || 0}</strong> msgs (${(oc.week_tokens || 0).toLocaleString("pt-BR")} tok)<br>
               Sess&otilde;es: ${oc.total_sessions || 0} &bull; Custo: $${(oc.cost_usd || 0).toFixed(4)}
             </div>
           </div>
@@ -2028,7 +1983,7 @@
               </div>
             </div>
             <div class="mono" style="font-size:12px;color:var(--text-soft);line-height:1.65;">
-              Modelo ativo: <strong style="color:#fff;">${esc(ollamaModelTxt)}</strong><br>
+              Modelo ativo: <strong style="color:var(--text);">${esc(ollamaModelTxt)}</strong><br>
               Custo na cota Pro: <strong style="color:var(--ok);">0 tokens</strong><br>
               Uso: SEO, textos em lote, resumo de logs e classifica&ccedil;&atilde;o local.
             </div>
@@ -2037,8 +1992,8 @@
 
         const addSlotCard = `
           <button type="button" class="add-card-slot" onclick="focusConnectHub()">
-            <div style="font-size:24px;line-height:1;color:#fdba74;">+</div>
-            <strong style="font-size:13.5px;color:#fff;">Adicionar / Conectar Conta</strong>
+            <div style="font-size:24px;line-height:1;color:#0068b5;">+</div>
+            <strong style="font-size:13.5px;color:var(--text);">Adicionar / Conectar Conta</strong>
             <div style="font-size:12px;color:var(--muted);max-width:220px;">Fa&ccedil;a login em outra conta Google, Claude, Codex, OpenCode ou Ollama e monitore em tempo real.</div>
           </button>
         `;
@@ -2092,7 +2047,7 @@
         document.getElementById("hwGrid").innerHTML = `
           <div class="inset"><small style="color:var(--muted);">Processador / N&uacute;cleos</small><div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;">${hw.cpu_cores || "?"} cores</div><small style="color:var(--muted);">${esc(hw.os_name || "Windows")}</small></div>
           <div class="inset"><small style="color:var(--muted);">Mem&oacute;ria RAM Total</small><div class="mono" style="font-size:16px;font-weight:700;margin-top:4px;color:var(--cyan);">${hw.ram_gb || "?"} GB</div><small style="color:var(--muted);">Dispon&iacute;vel no sistema</small></div>
-          <div class="inset"><small style="color:var(--muted);">Placa de V&iacute;deo (GPU)</small><div class="mono" style="font-size:14px;font-weight:700;margin-top:4px;color:#fdba74;">${esc(hw.gpu_name || "Integrada / CPU")}</div><small style="color:var(--muted);">VRAM: ${hw.vram_gb || 0} GB</small></div>
+          <div class="inset"><small style="color:var(--muted);">Placa de V&iacute;deo (GPU)</small><div class="mono" style="font-size:14px;font-weight:700;margin-top:4px;color:#0068b5;">${esc(hw.gpu_name || "Integrada / CPU")}</div><small style="color:var(--muted);">VRAM: ${hw.vram_gb || 0} GB</small></div>
           <div class="inset"><small style="color:var(--muted);">Modelos Ollama Locais</small><div class="mono" style="font-size:13px;font-weight:700;margin-top:4px;color:#86efac;">${esc(models)}</div><small style="color:var(--muted);">${hw.ollama_running ? "Servi&ccedil;o rodando" : "Servi&ccedil;o parado"}</small></div>
         `;
 
@@ -2315,13 +2270,8 @@
     }
 
     function applyAppearancePrefs() {
-      const theme = localStorage.getItem("tp_theme") || "win11";
-      const density = localStorage.getItem("tp_density") || "comfortable";
       currentChartStyle = localStorage.getItem("tp_chart_style") || "curve";
-      if (theme === "win11") document.body.removeAttribute("data-theme");
-      else document.body.setAttribute("data-theme", theme);
-      if (density === "comfortable") document.body.removeAttribute("data-density");
-      else document.body.setAttribute("data-density", density);
+      currentChartScale = localStorage.getItem("tp_chart_scale") || "log";
       const bCurve = document.getElementById("chartCurve");
       const bBars = document.getElementById("chartBars");
       if (bCurve) bCurve.classList.toggle("active", currentChartStyle === "curve");
@@ -2330,33 +2280,10 @@
       const bLin = document.getElementById("scaleLinear");
       if (bLog) bLog.classList.toggle("active", currentChartScale === "log");
       if (bLin) bLin.classList.toggle("active", currentChartScale === "linear");
-      document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("primary", b.dataset.themeBtn === theme));
-      document.querySelectorAll("[data-density-btn]").forEach(b => b.classList.toggle("primary", b.dataset.densityBtn === density));
-    }
-
-    function openAppearanceModal() {
-      applyAppearancePrefs();
-      document.getElementById("appearanceModal").style.display = "flex";
-    }
-    function setThemePreset(theme) {
-      localStorage.setItem("tp_theme", theme);
-      applyAppearancePrefs();
-      if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
-    }
-    function setDensityPreset(density) {
-      localStorage.setItem("tp_density", density);
-      applyAppearancePrefs();
     }
     function setChartStyle(style) {
       currentChartStyle = style;
       localStorage.setItem("tp_chart_style", style);
-      applyAppearancePrefs();
-      if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
-    }
-    function resetAppearancePrefs() {
-      localStorage.removeItem("tp_theme");
-      localStorage.removeItem("tp_density");
-      localStorage.removeItem("tp_chart_style");
       applyAppearancePrefs();
       if (lastHistoryData) renderYtHistoryChart(lastHistoryData);
     }
@@ -2399,9 +2326,9 @@
                   <div style="font-size:12.5px;color:var(--text-soft);line-height:1.45;">${esc(it.summary)}</div>
                 </div>
                 <div>
-                  <div class="mono" style="font-size:11.5px;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#e8c7a4;overflow-x:auto;margin-bottom:8px;">${esc(it.install_cmd)}</div>
+                  <div class="mono" style="font-size:11.5px;background:#ffffff;border:1px solid var(--border-strong);border-radius:8px;padding:7px 10px;color:#0c4a6e;overflow-x:auto;margin-bottom:8px;">${esc(it.install_cmd)}</div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="btn ok" style="padding:5px 10px;font-size:12px;" data-copy="${esc(it.install_cmd)}" onclick="copyCmd(this, this.dataset.copy)">Copiar Comando</button>
+                    <button class="btn ok" style="padding:5px 10px;font-size:12px;" onclick="copyCmd(this, '${esc(it.install_cmd).replace(/'/g, "\\'")}')">Copiar Comando</button>
                     <a href="${esc(it.url)}" target="_blank" rel="noopener" class="btn" style="padding:5px 10px;font-size:12px;text-decoration:none;">Abrir GitHub / Docs</a>
                   </div>
                 </div>
@@ -2446,7 +2373,7 @@
         .filter(s => !hiddenSeries.has(s.id) && (best.by_ai?.[s.id] || 0) > 0)
         .map(s => `<span style="color:${s.color};font-weight:700;">${esc(s.label)}: ${fmtShortNum(best.by_ai[s.id])}</span>`)
         .join(" &bull; ");
-      info.innerHTML = `<strong style="color:#fff;">${esc(best.full_label)}</strong> &mdash; ${items || '<span style="color:var(--muted);">Sem atividade registrada nesta hora</span>'}`;
+      info.innerHTML = `<strong style="color:var(--text);">${esc(best.full_label)}</strong> &mdash; ${items || '<span style="color:var(--muted);">Sem atividade registrada nesta hora</span>'}`;
       bar.style.display = "flex";
     }
 
@@ -2513,15 +2440,15 @@
         const y = padT + plotH - f * plotH;
         const val = f === 0 ? 0 : (isLog ? Math.round(Math.pow(10, f * maxLog) - 1) : Math.round(niceMax * f));
         return `
-          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(239,231,218,0.09)" stroke-dasharray="4 4" />
-          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#9c8f7e" font-size="11" font-family="Cascadia Code, monospace">${fmtShortNum(val)}</text>
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(15,42,85,0.08)" stroke-dasharray="4 4" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-size="11" font-family="Cascadia Code, monospace">${fmtShortNum(val)}</text>
         `;
       }).join("");
 
       const stepLbl = Math.max(1, Math.ceil(pts.length / 8));
       const xLabels = pts.map((p, i) => ({ x: xAt(i), label: p.label, i }))
         .filter(c => c.i % stepLbl === 0 || c.i === pts.length - 1)
-        .map(c => `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#9c8f7e" font-size="11" font-family="Cascadia Code, monospace">${esc(c.label)}</text>`)
+        .map(c => `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#475569" font-size="11" font-family="Cascadia Code, monospace">${esc(c.label)}</text>`)
         .join("");
 
       let seriesMarkup = "";
@@ -2557,7 +2484,7 @@
           }
           const areaD = lineD + ` L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
           const dots = coords.filter(c => c.v > 0).map(c =>
-            `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="${s.color}" stroke="#151311" stroke-width="1.3" />`
+            `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="${s.color}" stroke="#ffffff" stroke-width="1.3" />`
           ).join("");
           seriesMarkup += `<path d="${areaD}" fill="${s.color}" fill-opacity="0.09" /><path d="${lineD}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" />${dots}`;
         });
@@ -2569,10 +2496,10 @@
           ${gridLines}
           ${seriesMarkup}
           ${xLabels}
-          <line id="ytCross" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(239,231,218,0.38)" stroke-dasharray="3 3" style="display:none;" />
+          <line id="ytCross" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(0,104,181,0.38)" stroke-dasharray="3 3" style="display:none;" />
           <rect id="ytHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:pointer;" />
         </svg>
-        <div id="ytTip" style="display:none;position:absolute;top:10px;pointer-events:none;background:rgba(21,18,16,0.96);border:1px solid rgba(217,119,87,0.5);border-radius:10px;padding:9px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.48);z-index:5;min-width:190px;"></div>
+        <div id="ytTip" style="display:none;position:absolute;top:10px;pointer-events:none;background:rgba(255,255,255,0.97);border:1px solid rgba(0,104,181,0.3);border-radius:10px;padding:9px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.48);z-index:5;min-width:190px;"></div>
       `;
 
       const hit = document.getElementById("ytHit");

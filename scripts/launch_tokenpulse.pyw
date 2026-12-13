@@ -65,9 +65,12 @@ def main() -> None:
     if not _server_up():
         pyw = PROJECT_ROOT / ".venv" / "Scripts" / "pythonw.exe"
         if pyw.exists():
+            clean_env = os.environ.copy()
+            clean_env.pop("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", None)
             subprocess.Popen(
                 [str(pyw), "-m", "omnirouter.main"],
                 cwd=str(PROJECT_ROOT),
+                env=clean_env,
                 **_hidden_kwargs(),
             )
             for _ in range(90):
