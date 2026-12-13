@@ -21,7 +21,7 @@ if ($wtExe) {
     $argStr = "-w new --pos $posX,$posY --size $cols,$rows -p `"TokenPulse - Central de IAs`""
     $p = Start-Process -FilePath $wtExe -ArgumentList $argStr -PassThru
     # Garante centralizacao via Win32 MoveWindow caso o WT ignore --pos
-    Start-Sleep -Milliseconds 900
+    Start-Sleep -Milliseconds 450
     Add-Type @"
 using System;
 using System.Runtime.InteropServices;

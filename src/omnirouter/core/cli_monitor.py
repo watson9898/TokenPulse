@@ -1,17 +1,21 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 import os
 import sqlite3
 import subprocess
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-# Cache de 45s para consultas oficiais do agy usage (evita chamar subprocesso a cada 6s)
+# Cache stale-while-revalidate (retorna em <1ms e atualiza em background)
 _QUOTA_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_QUOTA_REFRESHING: set[str] = set()
 _QUOTA_CACHE_TTL_SECONDS = 45.0
+_WINDOWS_CACHE: tuple[float, list[dict[str, Any]]] = (0.0, [])
+_WINDOWS_CACHE_TTL_SECONDS = 12.0
 
 
 def _window_start_epochs() -> tuple[float, float]:
@@ -54,13 +58,23 @@ def _format_reset_countdown(reset_iso: str | None) -> dict[str, str]:
 
 
 def fetch_official_agy_usage(profile_dir: Path | None = None, force: bool = False) -> dict[str, Any]:
-    """Consulta a cota oficial em tempo real via 'agy usage --json' para o perfil informado."""
+    """Consulta a cota oficial em tempo real via 'agy usage --json' com stale-while-revalidate."""
     cache_key = str(profile_dir) if profile_dir else "default"
     now_mono = time.monotonic()
     if not force and cache_key in _QUOTA_CACHE:
         ts, cached = _QUOTA_CACHE[cache_key]
         if (now_mono - ts) < _QUOTA_CACHE_TTL_SECONDS:
             return cached
+        # Stale-while-revalidate: devolve imediatamente e atualiza em background
+        if cache_key not in _QUOTA_REFRESHING:
+            _QUOTA_REFRESHING.add(cache_key)
+            def _bg() -> None:
+                try:
+                    fetch_official_agy_usage(profile_dir=profile_dir, force=True)
+                finally:
+                    _QUOTA_REFRESHING.discard(cache_key)
+            threading.Thread(target=_bg, daemon=True).start()
+        return cached
 
     local_app = os.environ.get("LOCALAPPDATA", "")
     agy_exe = Path(local_app) / "agy" / "bin" / "agy.exe"
@@ -114,9 +128,13 @@ def fetch_official_agy_usage(profile_dir: Path | None = None, force: bool = Fals
 
 
 def scan_active_cli_windows() -> list[dict[str, Any]]:
-    """Detecta janelas e processos CLI/IDE de IA abertos agora no Windows."""
+    """Detecta janelas e processos CLI/IDE de IA abertos agora no Windows (com cache de 12s)."""
+    global _WINDOWS_CACHE
     if os.name != "nt":
         return []
+    now_mono = time.monotonic()
+    if (now_mono - _WINDOWS_CACHE[0]) < _WINDOWS_CACHE_TTL_SECONDS:
+        return _WINDOWS_CACHE[1]
 
     ps_script = (
         "Get-CimInstance Win32_Process | "
@@ -148,15 +166,15 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
         tool = None
         account = None
 
-        if "account_b" in cmd_low or ".agy-profiles" in cmd_low:
-            tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
-            account = "Account B (Secondary)"
-        elif "antigravity" in cmd_low:
+        if "account_a" in cmd_low:
             tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
             account = "Account A (Primary)"
+        elif "secondary" in cmd_low:
+            tool = "Antigravity IDE" if "antigravity ide" in cmd_low else "Antigravity CLI"
+            account = "Account B (Secondary)"
         elif name.lower() == "agy.exe":
             tool = "Antigravity Agent (agy.exe)"
-            account = "Account B (Secondary)" if ".agy-profiles" in cmd_low else "Account A (Primary)"
+            account = "Account B (Secondary)" if "secondary" in cmd_low else "Account A (Primary)"
         elif "terminais\\opencode" in cmd_low or name.lower() == "opencode.exe" or ("opencode" in cmd_low and name.lower() == "node.exe"):
             tool = "OpenCode CLI (DeepSeek)"
             account = "opencode-free"
@@ -181,6 +199,7 @@ def scan_active_cli_windows() -> list[dict[str, Any]]:
                     "command_preview": cmd[:140],
                 }
             )
+    _WINDOWS_CACHE = (time.monotonic(), windows)
     return windows
 
 
@@ -325,16 +344,9 @@ def collect_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
 
     active_windows = scan_active_cli_windows()
 
-    secondary_name = os.environ.get("TOKENPULSE_PROFILE_B", "secondary")
-    secondary_dir = home / ".agy-profiles" / secondary_name
-    if not secondary_dir.exists() and (home / ".agy-profiles").exists():
-        subs = [p for p in (home / ".agy-profiles").iterdir() if p.is_dir()]
-        if subs:
-            secondary_dir = subs[0]
-
     quota_a = fetch_official_agy_usage(profile_dir=None, force=force_refresh)
     quota_b = fetch_official_agy_usage(
-        profile_dir=secondary_dir if secondary_dir.exists() else None,
+        profile_dir=home / ".agy-profiles" / "secondary",
         force=force_refresh,
     )
 
@@ -354,9 +366,9 @@ def collect_cli_monitor_snapshot(force_refresh: bool = False) -> dict[str, Any]:
         label="Antigravity Pro — Account B (Secondary)",
         account_id="account_b",
         brain_dirs=[
-            secondary_dir / ".gemini" / "antigravity-cli" / "brain",
-            secondary_dir / ".gemini" / "antigravity-ide" / "brain",
-            secondary_dir / ".gemini" / "antigravity" / "brain",
+            home / ".agy-profiles" / "secondary" / ".gemini" / "antigravity-cli" / "brain",
+            home / ".agy-profiles" / "secondary" / ".gemini" / "antigravity-ide" / "brain",
+            home / ".agy-profiles" / "secondary" / ".gemini" / "antigravity" / "brain",
         ],
         day_ts=day_ts,
         week_ts=week_ts,

@@ -37,13 +37,36 @@ function Format-Bar([int]$pct) {
 
 function Get-TokenPulseData {
     $res = @{ cli = $null; status = $null }
+    $dataDir = Join-Path $ProjectRoot "data"
+    $tokFile = Join-Path $dataDir "hub_auth_token.txt"
+    $cacheFile = Join-Path $dataDir "hub_cache.json"
     try {
-        $py = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
-        $tok = & $py -c "from omnirouter.config import load_config; c,_ = load_config(); print(c.auth_token)" 2>$null
+        $tok = $null
+        if (Test-Path $tokFile) {
+            $tok = (Get-Content -Path $tokFile -Raw -ErrorAction SilentlyContinue).Trim()
+        }
+        if (-not $tok) {
+            $py = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+            $tok = (& $py -c "from omnirouter.config import load_config; c,_ = load_config(); print(c.auth_token)" 2>$null)
+            if ($tok) {
+                $tok = $tok.Trim()
+                New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
+                Set-Content -Path $tokFile -Value $tok -Encoding ASCII -NoNewline
+            }
+        }
         if (-not $tok) { return $res }
-        $h = @{ Authorization = "Bearer $($tok.Trim())" }
-        try { $res.status = Invoke-RestMethod -Uri "http://127.0.0.1:8765/v1/quotas/status" -Headers $h -TimeoutSec 4 } catch {}
-        try { $res.cli = Invoke-RestMethod -Uri "http://127.0.0.1:8765/v1/cli-monitor" -Headers $h -TimeoutSec 15 } catch {}
+        $h = @{ Authorization = "Bearer $tok" }
+        try { $res.status = Invoke-RestMethod -Uri "http://127.0.0.1:8765/v1/quotas/status" -Headers $h -TimeoutSec 2 } catch {}
+        try { $res.cli = Invoke-RestMethod -Uri "http://127.0.0.1:8765/v1/cli-monitor" -Headers $h -TimeoutSec 3 } catch {}
+        if ($res.cli -and $res.status) {
+            try { $res | ConvertTo-Json -Depth 6 | Set-Content -Path $cacheFile -Encoding UTF8 } catch {}
+        } elseif (Test-Path $cacheFile) {
+            try {
+                $cached = Get-Content -Path $cacheFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                if (-not $res.cli) { $res.cli = $cached.cli }
+                if (-not $res.status) { $res.status = $cached.status }
+            } catch {}
+        }
     } catch {}
     return $res
 }
