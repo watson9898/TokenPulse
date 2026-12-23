@@ -645,7 +645,7 @@
         <div class="brand-icon"><img src="/assets/central_ia.png" alt="TokenPulse" width="26" height="26" onerror="this.src='/favicon.ico'" /></div>
         <div>
           <div class="brand-title">TokenPulse</div>
-          <div class="brand-sub">v2.13 &bull; Windows 11 Native</div>
+          <div class="brand-sub">v3.0 &bull; Control Plane</div>
         </div>
       </div>
       <div class="ai-dock" title="IAs integradas — clique para gerenciar">
@@ -1130,6 +1130,45 @@
           </div>
           <div id="simSummaryCard" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border-strong);"></div>
           <pre id="testOutput" class="terminal">// Clique em um exemplo acima e em "Analisar Destino (0 tokens)" para ver o roteador em acao...</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">&#9876;&#65039; Arena Ao Vivo &mdash; Comparar IAs Gr&aacute;tis Lado a Lado</h3>
+              <div class="card-hint">Dispara o mesmo prompt em paralelo nos seus provedores ativos (<strong>Groq</strong>, <strong>NVIDIA Poolside</strong>, <strong>OpenRouter</strong>, <strong>Google AI Studio</strong>), valida com <strong>Verificador Zero-LLM</strong> e treina o <strong>Bandit LinUCB</strong> com seu voto.</div>
+            </div>
+            <span id="arenaStatusTag" class="tag">Pronto</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <input id="arenaLang" type="text" placeholder="Linguagem (opcional, ex: python)" style="width:210px;" value="python" />
+            <select id="arenaMode" aria-label="Modo da Arena" style="width:180px;">
+              <option value="chat">Modo Chat / C&oacute;digo</option>
+              <option value="reasoner">Modo Reasoner (120B)</option>
+            </select>
+            <button id="arenaRunBtn" class="btn primary" onclick="runLiveArenaUI()">&#9876;&#65039; Disparar Arena em Paralelo ($0)</button>
+          </div>
+          <textarea id="arenaPrompt" rows="2" aria-label="Prompt da Arena Ao Vivo" placeholder="Digite um desafio de codigo ou copy para comparar todos os provedores gratis ao mesmo tempo...">Escreva uma funcao python limpa `def validar_cep(cep: str) -> bool:` usando regex e 2 exemplos de uso.</textarea>
+          <div id="arenaResultsGrid" class="grid2" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">&#128029; Mini-Enxame Paralelo (Map-Reduce $0)</h3>
+              <div class="card-hint">Cole v&aacute;rias subtarefas (1 por linha) para distribuir simultaneamente entre <strong>Groq + NVIDIA + OpenRouter + Google AI Studio</strong> — 4 tarefas conclu&iacute;das no tempo de 1.</div>
+            </div>
+            <span id="swarmSpeedTag" class="tag ok" style="display:none;"></span>
+          </div>
+          <textarea id="swarmLines" rows="4" aria-label="Subtarefas do Mini-Enxame (1 por linha)">Crie titulo SEO para suporte de fone 3D articulado
+Crie titulo SEO para organizador modular de cabos
+Crie titulo SEO para luminaria litofania personalizada
+Crie titulo SEO para porta-controle gamer de parede</textarea>
+          <div style="display:flex;gap:10px;margin-top:10px;align-items:center;">
+            <button id="swarmRunBtn" class="btn ok" onclick="runSwarmUI()">&#128029; Executar Lote em Paralelo ($0)</button>
+            <span id="swarmSummaryTxt" style="font-size:12.5px;color:var(--muted);"></span>
+          </div>
+          <div id="swarmResultsBox" style="margin-top:12px;"></div>
         </div>
 
         <div class="grid2">
@@ -2873,6 +2912,113 @@
         msg.style.background = "rgba(239,68,68,.12)";
         msg.style.color = "#f87171";
         msg.textContent = "Erro: " + err.message;
+      }
+    }
+
+    let lastArenaData = null;
+
+    async function runLiveArenaUI() {
+      const prompt = (document.getElementById("arenaPrompt").value || "").trim();
+      const lang = (document.getElementById("arenaLang").value || "").trim();
+      const mode = document.getElementById("arenaMode").value || "chat";
+      const btn = document.getElementById("arenaRunBtn");
+      const tag = document.getElementById("arenaStatusTag");
+      const grid = document.getElementById("arenaResultsGrid");
+      if (!prompt) return;
+      btn.disabled = true;
+      tag.textContent = "Competindo em paralelo...";
+      tag.className = "tag warn";
+      grid.innerHTML = '<div style="color:var(--muted);font-size:13px;">Disparando prompt em todos os provedores gratis ativos...</div>';
+      try {
+        const resp = await fetch("/v1/arena/compare", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ prompt, language: lang, mode }),
+        });
+        const data = await resp.json();
+        lastArenaData = { ...data, prompt };
+        tag.textContent = data.contenders_count + " IAs em " + data.wall_ms + " ms";
+        tag.className = "tag ok";
+        const losersAll = (data.contenders || []).map(c => c.endpoint_id);
+        grid.innerHTML = (data.contenders || []).map(c => {
+          const vBadge = c.verifier_passed === true
+            ? '<span class="tag ok">Verificador OK</span>'
+            : (c.verifier_passed === false ? '<span class="tag err">Falhou AST/JSON</span>' : '<span class="tag">Sem gate</span>');
+          const statusColor = c.ok ? "var(--border-strong)" : "rgba(239,68,68,.5)";
+          return `<div style="padding:12px;border-radius:10px;background:var(--bg-inset);border:1px solid ${statusColor};display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${esc(c.model || c.endpoint_id)}</strong>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="tag">${c.latency_ms} ms</span>
+                ${vBadge}
+              </div>
+            </div>
+            <pre class="terminal" style="margin:0;max-height:210px;overflow:auto;font-size:12px;">${esc(c.ok ? c.output : ("ERRO: " + c.error))}</pre>
+            ${c.ok ? `<button class="btn ok" style="padding:5px 10px;font-size:12px;align-self:flex-start;" onclick="voteArenaWinner('${esc(c.endpoint_id)}', ${c.latency_ms})">&#127942; Votar Vencedor (Treinar Bandit)</button>` : ""}
+          </div>`;
+        }).join("");
+      } catch (err) {
+        tag.textContent = "Erro";
+        tag.className = "tag err";
+        grid.innerHTML = '<div style="color:#f87171;">' + esc(err.message) + '</div>';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function voteArenaWinner(epId, latMs) {
+      if (!lastArenaData) return;
+      const losers = (lastArenaData.contenders || []).map(c => c.endpoint_id).filter(id => id !== epId);
+      const resp = await fetch("/v1/arena/vote", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          arena_id: lastArenaData.arena_id,
+          winner_endpoint_id: epId,
+          prompt: lastArenaData.prompt,
+          winner_latency_ms: latMs,
+          losers,
+        }),
+      });
+      const res = await resp.json();
+      const tag = document.getElementById("arenaStatusTag");
+      tag.textContent = "Voto registrado: " + epId + " (reward " + res.bandit_reward + ")";
+      tag.className = "tag ok";
+      await refreshAll();
+    }
+
+    async function runSwarmUI() {
+      const lines = (document.getElementById("swarmLines").value || "").split("\n").map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const btn = document.getElementById("swarmRunBtn");
+      const speedTag = document.getElementById("swarmSpeedTag");
+      const sumTxt = document.getElementById("swarmSummaryTxt");
+      const box = document.getElementById("swarmResultsBox");
+      btn.disabled = true;
+      sumTxt.textContent = "Distribuindo " + lines.length + " tarefas em paralelo...";
+      try {
+        const items = lines.map((p, i) => ({ task_id: "sub_" + (i + 1), prompt: p }));
+        const resp = await fetch("/v1/swarm/map-reduce", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ items, max_concurrency: 4 }),
+        });
+        const data = await resp.json();
+        speedTag.style.display = "inline-block";
+        speedTag.textContent = "Speedup " + data.speedup + "x (" + data.wall_ms + " ms total)";
+        sumTxt.textContent = data.tasks_succeeded + "/" + data.tasks_total + " OK · Provedores: " + (data.providers_used || []).join(", ") + " · Custo: $" + (data.total_cost_usd || 0).toFixed(4);
+        box.innerHTML = (data.results || []).map(r => `<div style="padding:10px 12px;margin-bottom:8px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border-strong);">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <strong>${esc(r.task_id)} &rarr; ${esc(r.model || r.endpoint_assigned || "?")}</strong>
+            <span class="tag ${r.ok ? "ok" : "err"}">${r.latency_ms} ms</span>
+          </div>
+          <div style="font-size:12.5px;white-space:pre-wrap;color:var(--text-soft);">${esc(r.ok ? r.output : ("ERRO: " + r.error))}</div>
+        </div>`).join("");
+        await refreshAll();
+      } catch (err) {
+        sumTxt.textContent = "Erro: " + err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 

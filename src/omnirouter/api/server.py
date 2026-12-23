@@ -13,6 +13,12 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from omnirouter.config import AppConfig, SecretStore, load_config
+from omnirouter.core.parallel_swarm import (
+    SwarmTaskItem,
+    record_arena_vote,
+    run_live_arena,
+    run_parallel_map_reduce,
+)
 from omnirouter.core.router import OmniRouterEngine
 from omnirouter.domain.enums import ExecutionMode, normalize_provider_type
 from omnirouter.domain.models import (
@@ -70,6 +76,37 @@ class BanditFeedbackBody(BaseModel):
 class FastPoolKeyBody(BaseModel):
     endpoint_id: str
     api_key: str
+
+
+class SwarmItemBody(BaseModel):
+    task_id: str = ""
+    prompt: str
+    system_prompt: str | None = None
+    language: str = ""
+    response_schema: dict[str, Any] | None = None
+    mode: str = "chat"
+
+
+class SwarmMapReduceBody(BaseModel):
+    items: list[SwarmItemBody]
+    max_concurrency: int = 4
+
+
+class ArenaCompareBody(BaseModel):
+    prompt: str
+    system_prompt: str | None = None
+    language: str = ""
+    response_schema: dict[str, Any] | None = None
+    mode: str = "chat"
+    endpoint_ids: list[str] | None = None
+
+
+class ArenaVoteBody(BaseModel):
+    arena_id: str
+    winner_endpoint_id: str
+    prompt: str
+    winner_latency_ms: int = 1000
+    losers: list[str] = []
 
 
 class WorkspaceDietBody(BaseModel):
@@ -194,9 +231,9 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         await state["engine"].shutdown()
 
     app = FastAPI(
-        title="TokenPulse v2.13",
-        version="2.13.0",
-        description="Central Windows 11 + Claude Code de Cotas, Roteamento Inteligente & FinOps Local.",
+        title="TokenPulse v3.0",
+        version="3.0.0",
+        description="Control Plane local de IA + Fast Pool gratis + SecretGuard + Cache Semantico + Bandit LinUCB + Verificador Zero-LLM + Map-Reduce Swarm & Arena.",
         lifespan=lifespan,
     )
 
@@ -340,6 +377,58 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         eng: OmniRouterEngine = state["engine"]
         probes = await eng.fast_pool.probe_all_configured()
         return {"ok": True, "probes": probes, "pool": eng.fast_pool.get_status()}
+
+    @app.post("/v1/swarm/map-reduce")
+    async def api_swarm_map_reduce(
+        body: SwarmMapReduceBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        if not body.items:
+            raise HTTPException(status_code=400, detail="Envie pelo menos 1 subtarefa em 'items'.")
+        if len(body.items) > 20:
+            raise HTTPException(status_code=400, detail="Maximo de 20 subtarefas por lote Map-Reduce.")
+        tasks = [
+            SwarmTaskItem(
+                task_id=it.task_id or f"task_{idx + 1}",
+                prompt=it.prompt,
+                system_prompt=it.system_prompt,
+                language=it.language,
+                response_schema=it.response_schema,
+                mode=it.mode,
+            )
+            for idx, it in enumerate(body.items)
+        ]
+        return await run_parallel_map_reduce(
+            state["engine"], tasks, max_concurrency=max(1, min(8, body.max_concurrency))
+        )
+
+    @app.post("/v1/arena/compare")
+    async def api_arena_compare(
+        body: ArenaCompareBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        if not body.prompt.strip():
+            raise HTTPException(status_code=400, detail="Prompt vazio.")
+        return await run_live_arena(
+            state["engine"],
+            prompt=body.prompt,
+            system_prompt=body.system_prompt,
+            language=body.language,
+            response_schema=body.response_schema,
+            mode=body.mode,
+            endpoint_ids=body.endpoint_ids,
+        )
+
+    @app.post("/v1/arena/vote")
+    async def api_arena_vote(
+        body: ArenaVoteBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        return await record_arena_vote(
+            state["engine"],
+            arena_id=body.arena_id,
+            winner_endpoint_id=body.winner_endpoint_id,
+            prompt=body.prompt,
+            winner_latency_ms=body.winner_latency_ms,
+            losers=body.losers,
+        )
 
     @app.post("/v1/fast-pool/key")
     async def api_fast_pool_set_key(
