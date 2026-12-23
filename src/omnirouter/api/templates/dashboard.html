@@ -1018,6 +1018,66 @@
           </div>
         </div>
 
+        <div id="controlPlaneV3Card" class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">&#9889; Control Plane v3 &mdash; Fast Pool (APIs Gr&aacute;tis), Bandit LinUCB &amp; FinOps ROI</h3>
+              <div class="card-hint">Conecte chaves gratuitas (<strong>Groq</strong>, <strong>NVIDIA NIM</strong>, <strong>OpenRouter</strong>, <strong>Google AI Studio</strong>) com <strong>SecretGuard</strong> autom&aacute;tico, cache sem&acirc;ntico e verificador determin&iacute;stico.</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button id="roiWin24h" class="btn primary" style="padding:4px 9px;font-size:11.5px;" onclick="setRoiWindow('24h')">24h</button>
+              <button id="roiWin7d" class="btn" style="padding:4px 9px;font-size:11.5px;" onclick="setRoiWindow('7d')">7d</button>
+              <button id="roiWinAll" class="btn" style="padding:4px 9px;font-size:11.5px;" onclick="setRoiWindow('all')">Tudo</button>
+              <button id="fpProbeBtn" class="btn ok" style="padding:4px 10px;font-size:11.5px;" onclick="probeFastPool()">&#9889; Testar Pool</button>
+              <span id="v3BanditBadge" class="tag">Bandit: aquecendo</span>
+            </div>
+          </div>
+
+          <div id="v3RoiGrid" class="grid4" style="margin-bottom:14px;">
+            <div class="kpi" style="padding:12px;">
+              <div class="kpi-label">Taxa Real de Sucesso</div>
+              <div id="v3SuccessRate" class="kpi-val" style="font-size:20px;">&mdash;</div>
+              <div id="v3SuccessSub" class="kpi-sub">COMMITTED / Total</div>
+            </div>
+            <div class="kpi" style="padding:12px;">
+              <div class="kpi-label">Cache Exato + Sem&acirc;ntico</div>
+              <div id="v3CacheRate" class="kpi-val" style="font-size:20px;">&mdash;</div>
+              <div id="v3CacheSub" class="kpi-sub">Hit rate combinado</div>
+            </div>
+            <div class="kpi" style="padding:12px;">
+              <div class="kpi-label">AST Context Diet</div>
+              <div id="v3DietSaved" class="kpi-val" style="font-size:20px;">0</div>
+              <div class="kpi-sub">Tokens podados antes do envio</div>
+            </div>
+            <div class="kpi" style="padding:12px;">
+              <div class="kpi-label">Verificador Zero-LLM</div>
+              <div id="v3VerifierRate" class="kpi-val" style="font-size:20px;">&mdash;</div>
+              <div id="v3VerifierSub" class="kpi-sub">JSON Schema / Python AST</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border-strong);">
+            <select id="fpEndpointSelect" aria-label="Selecionar provedor Fast Pool" style="min-width:210px;">
+              <option value="groq">Groq LPU (Gr&aacute;tis &mdash; console.groq.com)</option>
+              <option value="openrouter_free">OpenRouter :free (Gr&aacute;tis &mdash; openrouter.ai)</option>
+              <option value="google_aistudio">Google AI Studio Flash (Gr&aacute;tis &mdash; aistudio.google.com)</option>
+              <option value="nvidia_nim">NVIDIA NIM — Poolside Laguna + Nemotron 120B (Gr&aacute;tis)</option>
+              <option value="deepseek_api">DeepSeek API Direta (Pay-as-you-go)</option>
+              <option value="cerebras">Cerebras (Trial $5 / Pay-as-you-go)</option>
+            </select>
+            <input id="fpApiKeyInput" type="password" aria-label="Chave API do provedor selecionado" autocomplete="off" spellcheck="false" placeholder="Cole a chave API aqui (salva no Cofre do Windows)..." style="flex:1;min-width:220px;" />
+            <button class="btn cyan" onclick="saveFastPoolKey()">Salvar no Cofre &amp; Ativar</button>
+          </div>
+          <div id="fpSaveMsg" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:8px;font-size:12.5px;"></div>
+
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Provedor Fast Pool</th><th>Modelo Padr&atilde;o</th><th>Custo</th><th>Estado</th><th>Lat&ecirc;ncia EMA</th><th>Sucesso / 429</th></tr></thead>
+              <tbody id="fastPoolBody"><tr><td colspan="6" style="color:var(--muted);">Carregando Fast Pool…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <div>
@@ -1544,16 +1604,19 @@
 
     async function refreshAll() {
       try {
-        const [qResp, aResp, pResp, dResp] = await Promise.all([
+        const [qResp, aResp, pResp, dResp, roiResp] = await Promise.all([
           fetch("/v1/quotas/status", { headers }),
           fetch("/v1/approvals", { headers }),
           fetch("/v1/pipelines", { headers }),
           fetch("/v1/decisions/recent", { headers }),
+          fetch("/v1/finops/roi?window=" + encodeURIComponent(currentRoiWindow), { headers }),
         ]);
         const q = await qResp.json();
         const approvals = await aResp.json();
         const pipelines = await pResp.json();
         const decisions = await dResp.json();
+        const roi = roiResp.ok ? await roiResp.json() : null;
+        if (roi) renderControlPlaneV3(roi);
 
         document.getElementById("kSaved").textContent = (q.total_tokens_saved || 0).toLocaleString("pt-BR");
         document.getElementById("kCache").textContent = (q.cache_hits || 0) + " / " + (q.mcp_delegations || 0);
@@ -2678,6 +2741,138 @@
         refreshAll();
       } catch (e) {
         showAccStatus("Falha ao salvar conta: " + String(e), true);
+      }
+    }
+
+    let currentRoiWindow = "24h";
+
+    async function setRoiWindow(win) {
+      currentRoiWindow = win;
+      [["24h", "roiWin24h"], ["7d", "roiWin7d"], ["all", "roiWinAll"]].forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = "btn" + (k === win ? " primary" : "");
+      });
+      await refreshAll();
+    }
+
+    async function probeFastPool() {
+      const btn = document.getElementById("fpProbeBtn");
+      const msg = document.getElementById("fpSaveMsg");
+      if (btn) { btn.disabled = true; btn.textContent = "Testando..."; }
+      try {
+        const resp = await fetch("/v1/fast-pool/probe", { method: "POST", headers });
+        const data = await resp.json();
+        const probes = data.probes || [];
+        msg.style.display = "block";
+        if (!probes.length) {
+          msg.style.background = "rgba(245,158,11,.12)";
+          msg.style.color = "#fbbf24";
+          msg.textContent = "Nenhum provedor configurado no Fast Pool ainda.";
+        } else {
+          const okCount = probes.filter(p => p.ok).length;
+          msg.style.background = okCount === probes.length ? "rgba(34,197,94,.12)" : "rgba(245,158,11,.12)";
+          msg.style.color = okCount === probes.length ? "#4ade80" : "#fbbf24";
+          msg.textContent = "Sonda concluida (" + okCount + "/" + probes.length + " OK): " +
+            probes.map(p => p.endpoint_id + "=" + (p.ok ? (p.latency_ms + "ms") : p.state)).join(" | ");
+        }
+        await refreshAll();
+      } catch (err) {
+        msg.style.display = "block";
+        msg.style.background = "rgba(239,68,68,.12)";
+        msg.style.color = "#f87171";
+        msg.textContent = "Erro ao testar pool: " + err.message;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = "&#9889; Testar Pool"; }
+      }
+    }
+
+    function renderControlPlaneV3(roi) {
+      if (!roi) return;
+      const elSucc = document.getElementById("v3SuccessRate");
+      if (!elSucc) return;
+      elSucc.textContent = (roi.overall_success_rate_pct ?? 0) + "%";
+      document.getElementById("v3SuccessSub").textContent =
+        (roi.total_committed_calls || 0) + " ok / " + (roi.total_failed_released || 0) + " falhas";
+
+      const exHits = (roi.exact_cache && roi.exact_cache.hits) || 0;
+      const semHits = (roi.semantic_cache && roi.semantic_cache.hits) || 0;
+      document.getElementById("v3CacheRate").textContent = (roi.combined_cache_hit_rate_pct ?? 0) + "%";
+      document.getElementById("v3CacheSub").textContent =
+        exHits + " exatos + " + semHits + " semanticos";
+
+      document.getElementById("v3DietSaved").textContent =
+        (roi.context_diet_tokens_saved || 0).toLocaleString("pt-BR");
+
+      const ver = roi.deterministic_verifier || {};
+      document.getElementById("v3VerifierRate").textContent =
+        ver.checked > 0 ? (ver.pass_rate_pct + "%") : "Pronto";
+      document.getElementById("v3VerifierSub").textContent =
+        ver.checked > 0 ? (ver.passed + "/" + ver.checked + " validados") : "JSON Schema / Python AST";
+
+      const bandit = roi.bandit || {};
+      const badge = document.getElementById("v3BanditBadge");
+      if (bandit.active_routing_ready) {
+        badge.textContent = "Bandit LinUCB: ATIVO (" + (bandit.total_observations || 0) + " obs)";
+        badge.className = "tag ok";
+      } else {
+        badge.textContent = "Bandit LinUCB: aquecendo (" + (bandit.total_observations || 0) + " obs)";
+        badge.className = "tag";
+      }
+
+      const fp = roi.fast_pool || {};
+      const tbody = document.getElementById("fastPoolBody");
+      const eps = fp.endpoints || [];
+      if (!eps.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Nenhum perfil carregado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = eps.map(ep => {
+        const stCls = ep.state === "READY" ? "ok" : (ep.state === "MODEL_DEPRECATED" ? "err" : (ep.state === "COOLDOWN" ? "warn" : ""));
+        const stTxt = ep.state === "READY" ? "Ativo" : (ep.state === "MODEL_DEPRECATED" ? "Modelo Aposentado (404/410)" : (ep.state === "COOLDOWN" ? ("Cooldown " + ep.cooldown_remaining_s + "s") : "Sem chave"));
+        const costBadge = ep.is_free_tier ? '<span class="tag ok">Gratis</span>' : '<span class="tag">Pay-as-you-go</span>';
+        const latTxt = ep.success_count > 0 ? (Math.round(ep.ema_latency_ms) + " ms") : "—";
+        return `<tr>
+          <td><strong>${esc(ep.label)}</strong><div style="font-size:11px;color:var(--muted);">${esc(ep.api_key_env)} &middot; ${esc(ep.signup_hint || "")}</div></td>
+          <td><code>${esc(ep.default_model)}</code></td>
+          <td>${costBadge}</td>
+          <td><span class="tag ${stCls}">${esc(stTxt)}</span></td>
+          <td>${latTxt}</td>
+          <td>${ep.success_count || 0} / ${ep.rate_limit_count || 0}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function saveFastPoolKey() {
+      const epId = document.getElementById("fpEndpointSelect").value;
+      const keyInput = document.getElementById("fpApiKeyInput");
+      const msg = document.getElementById("fpSaveMsg");
+      const keyVal = (keyInput.value || "").trim();
+      if (keyVal.length <= 8) {
+        msg.style.display = "block";
+        msg.style.background = "rgba(239,68,68,.12)";
+        msg.style.color = "#f87171";
+        msg.textContent = "Cole uma chave API valida antes de salvar.";
+        return;
+      }
+      try {
+        const resp = await fetch("/v1/fast-pool/key", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ endpoint_id: epId, api_key: keyVal }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Falha ao salvar chave.");
+        keyInput.value = "";
+        msg.style.display = "block";
+        msg.style.background = "rgba(34,197,94,.12)";
+        msg.style.color = "#4ade80";
+        msg.textContent = "Chave " + data.api_key_env + " salva com seguranca (" + data.stored_in + ") e ativada no Fast Pool!";
+        await refreshAll();
+      } catch (err) {
+        msg.style.display = "block";
+        msg.style.background = "rgba(239,68,68,.12)";
+        msg.style.color = "#f87171";
+        msg.textContent = "Erro: " + err.message;
       }
     }
 

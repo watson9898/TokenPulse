@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import random
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -73,6 +74,8 @@ class QuotaManager:
         self.config = config
         self.repo = repo
         self._select_lock = asyncio.Lock()
+        self._minute_tokens_by_account: dict[str, int] = {}
+        self._limits_by_account: dict[str, tuple[int, int, int]] = {}
 
     async def get_telemetry(self) -> list[AccountTelemetry]:
         minute_iso, day_iso, week_iso = compute_window_bounds(
@@ -98,17 +101,25 @@ class QuotaManager:
                     cooldown_dt = None
 
             if state == CircuitState.OPEN and cooldown_dt and now >= cooldown_dt:
-                await self.repo.set_circuit_state(acc_id, CircuitState.CLOSED, None)
-                state = CircuitState.CLOSED
+                # Transicao adaptativa: OPEN -> HALF_OPEN (permite 1 sonda controlada antes de fechar)
+                await self.repo.set_circuit_state(acc_id, CircuitState.HALF_OPEN, None)
+                state = CircuitState.HALF_OPEN
                 cooldown_dt = None
 
             d_lim = max(1, int(row["daily_token_limit"]))
             w_lim = max(1, int(row["weekly_token_limit"]))
             r_lim = max(1, int(row["rpm_limit"]))
+            tpm_lim = max(1, int(row["tpm_limit"])) if "tpm_limit" in row.keys() else 250000
+            d_req_lim = max(1, int(row["daily_request_limit"])) if "daily_request_limit" in row.keys() else 100000
+            w_req_lim = max(1, int(row["weekly_request_limit"])) if "weekly_request_limit" in row.keys() else 500000
 
             d_used = int(usage["day_tokens"])
             w_used = int(usage["week_tokens"])
             r_used = int(usage["minute_requests"])
+            m_tok = int(usage.get("minute_tokens", 0))
+
+            self._minute_tokens_by_account[acc_id] = m_tok
+            self._limits_by_account[acc_id] = (tpm_lim, d_req_lim, w_req_lim)
 
             li = compute_load_index(w_used, w_lim, d_used, d_lim, r_used, r_lim)
             try:
@@ -173,6 +184,16 @@ class QuotaManager:
                     continue
                 if acc.rpm_current >= acc.rpm_limit:
                     continue
+                tpm_lim, d_req_lim, w_req_lim = self._limits_by_account.get(
+                    acc.account_id, (250000, 100000, 500000)
+                )
+                min_tok = self._minute_tokens_by_account.get(acc.account_id, 0)
+                if min_tok + estimated_prompt_tokens + estimated_completion_tokens > tpm_lim:
+                    continue
+                if acc.daily_requests_used >= d_req_lim:
+                    continue
+                if acc.weekly_requests_used >= w_req_lim:
+                    continue
                 candidates.append(acc)
 
             if not candidates:
@@ -180,13 +201,14 @@ class QuotaManager:
                     "Todas as contas Gemini estao em cooldown, limite RPM ou acima do hard-limit."
                 )
 
-            # Penaliza levemente contas acima do soft-limit (85%) para priorizar a outra
-            def sort_key(acc: AccountTelemetry) -> tuple[int, float, str]:
+            # Penaliza levemente contas acima do soft-limit (85%) e prefere CLOSED sobre HALF_OPEN
+            def sort_key(acc: AccountTelemetry) -> tuple[int, int, float, str]:
                 above_soft = 1 if (
                     acc.daily_ratio >= self.config.soft_limit_ratio
                     or acc.weekly_ratio >= self.config.soft_limit_ratio
                 ) else 0
-                return (above_soft, acc.load_index, acc.account_id)
+                half_open_pen = 1 if acc.circuit_state == CircuitState.HALF_OPEN else 0
+                return (above_soft, half_open_pen, acc.load_index, acc.account_id)
 
             candidates.sort(key=sort_key)
             chosen = candidates[0]
@@ -201,12 +223,31 @@ class QuotaManager:
             )
             return chosen, ledger_id
 
-    async def trip_circuit_breaker(self, account_id: str) -> str:
-        cooldown_dt = datetime.now(timezone.utc) + timedelta(
-            seconds=self.config.circuit_breaker_cooldown_seconds
+    async def record_success(self, account_id: str) -> None:
+        """Fecha o disjuntor (HALF_OPEN -> CLOSED) e zera o contador de falhas consecutivas."""
+        await self.repo.set_circuit_state(
+            account_id, CircuitState.CLOSED, None, consecutive_failures=0
         )
+
+    async def trip_circuit_breaker(self, account_id: str) -> str:
+        """Backoff exponencial com jitter (+-20%, teto 3600s) baseado em falhas consecutivas."""
+        rows = await self.repo.list_accounts()
+        prev_failures = 0
+        for r in rows:
+            if r["account_id"] == account_id:
+                prev_failures = int(r.get("consecutive_failures") or 0)
+                break
+        failures = prev_failures + 1
+        base = max(30, int(self.config.circuit_breaker_cooldown_seconds))
+        exp_seconds = min(3600.0, base * (2 ** min(failures - 1, 5)))
+        jitter = random.uniform(0.8, 1.2)
+        cooldown_seconds = int(max(30, round(exp_seconds * jitter)))
+
+        cooldown_dt = datetime.now(timezone.utc) + timedelta(seconds=cooldown_seconds)
         cooldown_iso = cooldown_dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-        await self.repo.set_circuit_state(account_id, CircuitState.OPEN, cooldown_iso)
+        await self.repo.set_circuit_state(
+            account_id, CircuitState.OPEN, cooldown_iso, consecutive_failures=failures
+        )
         return cooldown_iso
 
     async def health_color(self, batch_paused: bool = False) -> str:

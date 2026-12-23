@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from omnirouter.config import AppConfig
+from omnirouter.core.secret_guard import detect_secrets
 from omnirouter.domain.enums import ComplexityTier, ProviderType
 from omnirouter.domain.models import ClassificationResult, RouteRequest
 from omnirouter.providers.base import estimate_tokens
@@ -12,11 +13,17 @@ from omnirouter.providers.ollama_local import OllamaLocalProvider
 
 
 class ComplexityClassifier:
-    """Motor de classificacao em 3 estagios para 5 Tiers (0=Det, 1=Ollama, 2=DeepSeek, 3=Flash, 4=Pro)."""
+    """Motor de classificacao em 3 estagios para 5 Tiers (0=Det, 1=Ollama, 2=FastPool/DeepSeek, 3=Flash, 4=Pro)."""
 
-    def __init__(self, config: AppConfig, ollama: OllamaLocalProvider | None = None):
+    def __init__(
+        self,
+        config: AppConfig,
+        ollama: OllamaLocalProvider | None = None,
+        fast_pool: Any | None = None,
+    ):
         self.config = config
         self.ollama = ollama
+        self.fast_pool = fast_pool
 
     def _model_for_tier(self, tier: ComplexityTier, script_key: str | None = None) -> str:
         if tier == ComplexityTier.TIER_0_DETERMINISTIC:
@@ -89,10 +96,10 @@ class ComplexityClassifier:
         threshold = float(heur.get("confidence_threshold", 0.85))
         text_lower = f"{request.prompt} {request.system_prompt or ''}".lower()
 
-        t1_hits = sum(1 for kw in heur.get("tier1_keywords", []) if kw.lower() in text_lower)
-        t2_hits = sum(1 for kw in heur.get("tier2_keywords", []) if kw.lower() in text_lower)
-        t3_hits = sum(1 for kw in heur.get("tier3_keywords", []) if kw.lower() in text_lower)
-        t4_hits = sum(1 for kw in heur.get("tier4_keywords", []) if kw.lower() in text_lower)
+        t1_hits = self._count_keyword_hits(heur.get("tier1_keywords", []), text_lower)
+        t2_hits = self._count_keyword_hits(heur.get("tier2_keywords", []), text_lower)
+        t3_hits = self._count_keyword_hits(heur.get("tier3_keywords", []), text_lower)
+        t4_hits = self._count_keyword_hits(heur.get("tier4_keywords", []), text_lower)
 
         has_code_block = "```" in request.prompt or "class " in request.prompt or "def " in request.prompt
         if has_code_block and est_in > 400 and t4_hits == 0:
@@ -104,13 +111,31 @@ class ComplexityClassifier:
         if heuristic_result.confidence >= threshold:
             return heuristic_result
 
-        # Estagio 3: Classificador semantico local via Ollama (custo zero de cota cloud)
+        # Estagio 3: Classificador semantico — Fast Pool gratis (< 0.5s, se sem segredos) -> fallback Ollama local
+        has_secrets = bool(detect_secrets(request.prompt))
+        if not has_secrets and self.fast_pool is not None and self.fast_pool.is_ready():
+            fast_sem = await self._classify_with_fast_pool(request, est_in, est_out)
+            if fast_sem is not None:
+                return fast_sem
+
         if self.config.ollama_enabled and self.ollama is not None:
             semantic = await self._classify_with_ollama(request, est_in, est_out)
             if semantic is not None:
                 return semantic
 
         return heuristic_result
+
+    @staticmethod
+    def _count_keyword_hits(keywords: list[str], text_lower: str) -> int:
+        hits = 0
+        for kw in keywords:
+            token = kw.lower().strip()
+            if not token:
+                continue
+            pattern = rf"(?<!\w){re.escape(token)}(?!\w)"
+            if re.search(pattern, text_lower):
+                hits += 1
+        return hits
 
     def _score_heuristic(
         self, t1: int, t2: int, t3: int, t4: int, est_in: int, est_out: int
@@ -179,6 +204,55 @@ class ComplexityClassifier:
             estimated_input_tokens=est_in,
             estimated_output_tokens=est_out,
         )
+
+    async def _classify_with_fast_pool(
+        self, request: RouteRequest, est_in: int, est_out: int
+    ) -> ClassificationResult | None:
+        classifier_prompt = (
+            "Classifique o pedido abaixo em um tier de complexidade (1 a 4) para economia de tokens:\n"
+            "- tier 1: descricao de produto, SEO, resumo curto, traducao, JSON simples\n"
+            "- tier 2: implementacao de codigo rotineiro, testes unitarios, boilerplate, variacao STL, resumo de log\n"
+            "- tier 3: roteiro de video semanal, adaptacao de texto longo\n"
+            "- tier 4: arquitetura de software/APK, jogos Android, codigo 3D STL/OpenSCAD do zero, debug profundo\n\n"
+            f"PEDIDO: {request.prompt[:1200]}\n\n"
+            'Retorne APENAS JSON: {"tier": 1|2|3|4, "confidence": 0.0-1.0, "reason": "explicacao curta em portugues"}'
+        )
+        schema = {
+            "type": "object",
+            "properties": {
+                "tier": {"type": "integer", "enum": [1, 2, 3, 4]},
+                "confidence": {"type": "number"},
+                "reason": {"type": "string"},
+            },
+            "required": ["tier", "confidence", "reason"],
+        }
+        try:
+            res = await self.fast_pool.generate(
+                prompt=classifier_prompt,
+                response_schema=schema,
+                mode="chat",
+            )
+            raw = (res.text or "").strip()
+            if raw.startswith("```"):
+                lines = raw.splitlines()
+                if len(lines) >= 3:
+                    raw = "\n".join(lines[1:-1]).strip()
+            parsed = json.loads(raw)
+            tier_val = max(1, min(4, int(parsed.get("tier", 3))))
+            tier = ComplexityTier(tier_val)
+            conf = max(0.5, min(1.0, float(parsed.get("confidence", 0.85))))
+            reason = str(parsed.get("reason", "Classificado semanticamente via Fast Pool gratis."))
+            return ClassificationResult(
+                tier=tier,
+                confidence=conf,
+                stage_used="stage3_fast_pool_semantic",
+                reason=reason,
+                recommended_model=self._model_for_tier(tier),
+                estimated_input_tokens=est_in,
+                estimated_output_tokens=est_out,
+            )
+        except Exception:
+            return None
 
     async def _classify_with_ollama(
         self, request: RouteRequest, est_in: int, est_out: int

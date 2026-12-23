@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     tpm_limit INTEGER NOT NULL,
     circuit_state TEXT NOT NULL DEFAULT 'CLOSED',
     cooldown_until TEXT,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -38,6 +39,10 @@ CREATE TABLE IF NOT EXISTS usage_ledger (
     estimated_pro_tokens_saved INTEGER NOT NULL DEFAULT 0,
     cost_usd REAL NOT NULL DEFAULT 0.0,
     latency_ms INTEGER NOT NULL DEFAULT 0,
+    diet_tokens_saved INTEGER NOT NULL DEFAULT 0,
+    verifier_passed INTEGER,
+    error_code TEXT,
+    error_message TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE SET NULL
 );
@@ -122,3 +127,46 @@ CREATE TABLE IF NOT EXISTS routing_decisions (
 
 CREATE INDEX IF NOT EXISTS idx_routing_decisions_status
     ON routing_decisions (approval_status, created_at);
+
+CREATE TABLE IF NOT EXISTS semantic_cache (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prompt_hash TEXT NOT NULL UNIQUE,
+    scope_hash TEXT NOT NULL,
+    tier INTEGER NOT NULL,
+    model_name TEXT NOT NULL,
+    prompt_preview TEXT NOT NULL,
+    embedding_json TEXT NOT NULL,
+    invariants_json TEXT NOT NULL,
+    response_body TEXT NOT NULL,
+    parsed_json TEXT,
+    estimated_tokens INTEGER NOT NULL DEFAULT 0,
+    hit_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    expires_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_semantic_cache_lookup
+    ON semantic_cache (tier, scope_hash, expires_at);
+
+CREATE TABLE IF NOT EXISTS bandit_arms (
+    arm_id TEXT PRIMARY KEY,
+    tier INTEGER NOT NULL,
+    pulls INTEGER NOT NULL DEFAULT 0,
+    total_reward REAL NOT NULL DEFAULT 0.0,
+    a_inv_json TEXT NOT NULL,
+    b_vec_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS bandit_observations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    correlation_id TEXT NOT NULL,
+    tier INTEGER NOT NULL,
+    features_json TEXT NOT NULL,
+    reward REAL NOT NULL,
+    source TEXT NOT NULL DEFAULT 'auto_telemetry',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_bandit_obs_corr
+    ON bandit_observations (correlation_id);

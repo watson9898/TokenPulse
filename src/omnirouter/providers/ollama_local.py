@@ -22,23 +22,37 @@ class OllamaLocalProvider(BaseLLMProvider):
         self.timeout_seconds = timeout_seconds
         self.num_gpu = num_gpu
         self.num_ctx = num_ctx
+        self._client: httpx.AsyncClient | None = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None or self._client.is_closed:
+            self._client = httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                limits=httpx.Limits(max_connections=10, max_keepalive_connections=4),
+            )
+        return self._client
+
+    async def aclose(self) -> None:
+        if self._client is not None and not self._client.is_closed:
+            await self._client.aclose()
+            self._client = None
 
     async def is_online(self) -> bool:
         try:
-            async with httpx.AsyncClient(timeout=2.5) as client:
-                resp = await client.get(f"{self.base_url}/api/tags")
-                return resp.status_code == 200
+            client = self._get_client()
+            resp = await client.get(f"{self.base_url}/api/tags", timeout=2.5)
+            return resp.status_code == 200
         except Exception:
             return False
 
     async def list_models(self) -> list[str]:
         try:
-            async with httpx.AsyncClient(timeout=4.0) as client:
-                resp = await client.get(f"{self.base_url}/api/tags")
-                if resp.status_code != 200:
-                    return []
-                data = resp.json()
-                return [m.get("name", "") for m in data.get("models", []) if m.get("name")]
+            client = self._get_client()
+            resp = await client.get(f"{self.base_url}/api/tags", timeout=4.0)
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            return [m.get("name", "") for m in data.get("models", []) if m.get("name")]
         except Exception:
             return []
 
@@ -50,7 +64,10 @@ class OllamaLocalProvider(BaseLLMProvider):
         response_schema: dict[str, Any] | None = None,
         remote_cache_id: str | None = None,
     ) -> ProviderResult:
-        options: dict[str, Any] = {"num_ctx": self.num_ctx}
+        options: dict[str, Any] = {
+            "num_ctx": self.num_ctx,
+            "num_predict": 768,
+        }
         if self.num_gpu is not None:
             options["num_gpu"] = self.num_gpu
         payload: dict[str, Any] = {
@@ -62,15 +79,15 @@ class OllamaLocalProvider(BaseLLMProvider):
         if system_prompt:
             payload["system"] = system_prompt
         if response_schema is not None:
-            payload["format"] = "json"
+            # Structured Outputs nativo do Ollama (gramatica GBNF direta — sem ecoar o schema)
+            payload["format"] = response_schema
             payload["prompt"] = (
-                f"{prompt}\n\nResponda EXCLUSIVAMENTE em JSON valido seguindo este esquema:\n"
-                f"{json.dumps(response_schema, ensure_ascii=False)}"
+                f"{prompt}\n\nRetorne APENAS o objeto JSON com os valores solicitados (nao repita a definicao do schema)."
             )
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-                resp = await client.post(f"{self.base_url}/api/generate", json=payload)
+            client = self._get_client()
+            resp = await client.post(f"{self.base_url}/api/generate", json=payload)
         except Exception as exc:
             raise ProviderError(f"Ollama indisponivel em {self.base_url}: {exc}") from exc
 

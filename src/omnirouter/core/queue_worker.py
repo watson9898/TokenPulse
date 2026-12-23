@@ -16,12 +16,13 @@ class QueuedJob:
 
 
 class PriorityQueueWorker:
-    """Fila assincrona com prioridades (HIGH, NORMAL, BATCH) e pausa controlada para lotes."""
+    """Fila assincrona com prioridades (HIGH, NORMAL, BATCH) e workers concorrentes (sem HoL blocking)."""
 
-    def __init__(self, batch_pacing_seconds: float = 1.5):
+    def __init__(self, batch_pacing_seconds: float = 1.5, max_concurrency: int = 4):
         self._queue: asyncio.PriorityQueue[QueuedJob] = asyncio.PriorityQueue()
         self._seq = 0
-        self._task: asyncio.Task[None] | None = None
+        self._tasks: list[asyncio.Task[None]] = []
+        self._max_concurrency = max(1, max_concurrency)
         self._batch_paused = False
         self._batch_pacing_seconds = batch_pacing_seconds
         self._running = False
@@ -37,17 +38,17 @@ class PriorityQueueWorker:
         if self._running:
             return
         self._running = True
-        self._task = asyncio.create_task(self._loop())
+        self._tasks = [
+            asyncio.create_task(self._loop()) for _ in range(self._max_concurrency)
+        ]
 
     async def stop(self) -> None:
         self._running = False
-        if self._task:
-            self._task.cancel()
-            try:
-                await self._task
-            except asyncio.CancelledError:
-                pass
-            self._task = None
+        for task in self._tasks:
+            task.cancel()
+        if self._tasks:
+            await asyncio.gather(*self._tasks, return_exceptions=True)
+            self._tasks = []
 
     async def submit(
         self, priority: PriorityLevel, coro_factory: Callable[[], Awaitable[Any]]

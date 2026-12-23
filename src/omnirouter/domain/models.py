@@ -76,6 +76,14 @@ class RouteMetadata(BaseModel):
     reason: str = ""
     json_repaired: bool = False
     cost_usd: float = 0.0
+    semantic_cache_hit: bool = False
+    semantic_similarity: float | None = None
+    diet_tokens_saved: int = 0
+    verifier_gate: str | None = None
+    verifier_passed: bool | None = None
+    speculative_escalated: bool = False
+    bandit_used: bool = False
+    secrets_redacted: int = 0
 
 
 class RouteResponse(BaseModel):

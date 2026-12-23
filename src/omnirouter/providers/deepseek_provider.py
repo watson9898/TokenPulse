@@ -54,6 +54,20 @@ class DeepSeekAPIProvider(BaseLLMProvider):
         self.api_key = api_key.strip()
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
+        self._client: httpx.AsyncClient | None = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None or self._client.is_closed:
+            self._client = httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                limits=httpx.Limits(max_connections=16, max_keepalive_connections=6),
+            )
+        return self._client
+
+    async def aclose(self) -> None:
+        if self._client is not None and not self._client.is_closed:
+            await self._client.aclose()
+            self._client = None
 
     def is_configured(self) -> bool:
         return len(self.api_key) > 8
@@ -92,12 +106,12 @@ class DeepSeekAPIProvider(BaseLLMProvider):
             "Content-Type": "application/json",
         }
 
-        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-            resp = await client.post(
-                f"{self.base_url}/chat/completions",
-                headers=headers,
-                json=body,
-            )
+        client = self._get_client()
+        resp = await client.post(
+            f"{self.base_url}/chat/completions",
+            headers=headers,
+            json=body,
+        )
 
         if resp.status_code == 429:
             raise RateLimitError(f"DeepSeek API retornou 429: {resp.text[:240]}")
@@ -158,14 +172,15 @@ class OpenCodeCLIProvider(BaseLLMProvider):
         proc = await asyncio.create_subprocess_exec(
             exe,
             "run",
-            full_prompt,
+            stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
         try:
             stdout_b, stderr_b = await asyncio.wait_for(
-                proc.communicate(), timeout=self.timeout_seconds
+                proc.communicate(input=full_prompt.encode("utf-8")),
+                timeout=self.timeout_seconds,
             )
         except asyncio.TimeoutError as exc:
             proc.kill()

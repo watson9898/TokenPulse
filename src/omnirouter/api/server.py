@@ -61,6 +61,17 @@ class BatchPauseBody(BaseModel):
     paused: bool
 
 
+class BanditFeedbackBody(BaseModel):
+    correlation_id: str
+    accepted: bool
+    escalated_to_tier: int | None = None
+
+
+class FastPoolKeyBody(BaseModel):
+    endpoint_id: str
+    api_key: str
+
+
 class WorkspaceDietBody(BaseModel):
     folder: str
 
@@ -300,13 +311,76 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     # ------------------------------------------------------------------
     @app.post("/v1/route")
     async def api_route(
-        req: RouteRequest, _auth: None = Depends(require_auth)
+        req: RouteRequest,
+        x_tokenpulse_bypass_approval: str | None = Header(default=None),
+        _auth: None = Depends(require_auth),
     ) -> JSONResponse:
         try:
-            res = await state["engine"].route(req)
+            bypass = str(x_tokenpulse_bypass_approval or "").strip().lower() in ("1", "true", "yes")
+            res = await state["engine"].route(req, bypass_approval=bypass)
             return JSONResponse(content=res.model_dump(mode="json"))
         except Exception as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    @app.get("/v1/finops/roi")
+    async def api_finops_roi(
+        window: str = "24h", _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        roi = await state["repo"].get_honest_finops_roi(window=window)
+        roi["bandit"] = await state["engine"].bandit.get_status()
+        roi["fast_pool"] = state["engine"].fast_pool.get_status()
+        return roi
+
+    @app.get("/v1/fast-pool/status")
+    async def api_fast_pool_status(_auth: None = Depends(require_auth)) -> dict[str, Any]:
+        return state["engine"].fast_pool.get_status()
+
+    @app.post("/v1/fast-pool/probe")
+    async def api_fast_pool_probe(_auth: None = Depends(require_auth)) -> dict[str, Any]:
+        eng: OmniRouterEngine = state["engine"]
+        probes = await eng.fast_pool.probe_all_configured()
+        return {"ok": True, "probes": probes, "pool": eng.fast_pool.get_status()}
+
+    @app.post("/v1/fast-pool/key")
+    async def api_fast_pool_set_key(
+        body: FastPoolKeyBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        eng: OmniRouterEngine = state["engine"]
+        ep = next(
+            (p for p in eng.fast_pool.profiles if p.endpoint_id == body.endpoint_id.strip().lower()),
+            None,
+        )
+        if ep is None:
+            valid = [p.endpoint_id for p in eng.fast_pool.profiles]
+            raise HTTPException(
+                status_code=400,
+                detail=f"endpoint_id invalido '{body.endpoint_id}'. Validos: {valid}",
+            )
+        cleaned = body.api_key.strip()
+        if len(cleaned) <= 8:
+            raise HTTPException(status_code=400, detail="API key muito curta ou vazia.")
+        storage_backend = state["secrets"].set(ep.api_key_env, cleaned)
+        return {
+            "ok": True,
+            "endpoint_id": ep.endpoint_id,
+            "api_key_env": ep.api_key_env,
+            "stored_in": storage_backend,
+            "pool": eng.fast_pool.get_status(),
+        }
+
+    @app.get("/v1/bandit/status")
+    async def api_bandit_status(_auth: None = Depends(require_auth)) -> dict[str, Any]:
+        return await state["engine"].bandit.get_status()
+
+    @app.post("/v1/feedback")
+    async def api_bandit_feedback(
+        body: BanditFeedbackBody, _auth: None = Depends(require_auth)
+    ) -> dict[str, Any]:
+        return await state["engine"].record_user_feedback(
+            correlation_id=body.correlation_id,
+            accepted=body.accepted,
+            escalated_to_tier=body.escalated_to_tier,
+        )
 
     @app.post("/v1/suggest")
     async def api_suggest(

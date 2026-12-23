@@ -22,17 +22,19 @@ class CacheManager:
         system_prompt: str | None,
         tier: ComplexityTier,
         response_schema: dict[str, Any] | None,
+        model_name: str | None = None,
+        mode: str | None = None,
     ) -> str:
-        raw = json.dumps(
-            {
-                "p": prompt.strip(),
-                "s": (system_prompt or "").strip(),
-                "t": int(tier),
-                "schema": response_schema,
-            },
-            sort_keys=True,
-            ensure_ascii=False,
-        )
+        payload: dict[str, Any] = {
+            "p": prompt.strip(),
+            "s": (system_prompt or "").strip(),
+            "t": int(tier),
+            "mode": (mode or "").strip().lower(),
+            "schema": response_schema,
+        }
+        if model_name:
+            payload["m"] = model_name.strip()
+        raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     @staticmethod
@@ -45,8 +47,12 @@ class CacheManager:
         system_prompt: str | None,
         tier: ComplexityTier,
         response_schema: dict[str, Any] | None,
+        model_name: str | None = None,
+        mode: str | None = None,
     ) -> dict[str, Any] | None:
-        key = self.build_response_key(prompt, system_prompt, tier, response_schema)
+        key = self.build_response_key(
+            prompt, system_prompt, tier, response_schema, model_name=model_name, mode=mode
+        )
         return await self.repo.get_cached_response(key)
 
     async def put_exact(
@@ -60,8 +66,17 @@ class CacheManager:
         parsed_json: Any | None,
         estimated_tokens: int,
         ttl_seconds: int = 86400,
+        mode: str | None = None,
+        include_model_in_key: bool = False,
     ) -> None:
-        key = self.build_response_key(prompt, system_prompt, tier, response_schema)
+        key = self.build_response_key(
+            prompt,
+            system_prompt,
+            tier,
+            response_schema,
+            model_name=model_name if include_model_in_key else None,
+            mode=mode,
+        )
         await self.repo.put_cached_response(
             cache_key=key,
             tier=tier,
