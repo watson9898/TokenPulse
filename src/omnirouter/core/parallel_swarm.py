@@ -251,6 +251,7 @@ async def run_live_arena(
                 response_schema=response_schema,
                 language=language,
             )
+            raw_meta = res.raw_metadata or {}
             return {
                 "endpoint_id": ep.endpoint_id,
                 "label": ep.label,
@@ -258,19 +259,22 @@ async def run_live_arena(
                 "ok": True,
                 "latency_ms": ms,
                 "tokens": res.prompt_tokens + res.completion_tokens,
-                "cost_usd": float((res.raw_metadata or {}).get("cost_usd", 0.0)),
+                "cost_usd": float(raw_meta.get("cost_usd", 0.0)),
                 "verifier_gate": ver.gate if ver.gate != "none" else None,
                 "verifier_passed": ver.passed if ver.gate != "none" else None,
                 "verifier_error": ver.error_detail,
+                "reasoning_content": raw_meta.get("reasoning_content"),
+                "fallback_from": raw_meta.get("fallback_from"),
                 "output": res.text,
                 "error": None,
             }
         except Exception as exc:
             ms = int((time.perf_counter() - t0) * 1000)
+            attempted_model = (ep.reasoner_model or ep.default_model) if mode == "reasoner" else ep.default_model
             return {
                 "endpoint_id": ep.endpoint_id,
                 "label": ep.label,
-                "model": f"{ep.endpoint_id}:{ep.default_model}",
+                "model": f"{ep.endpoint_id}:{attempted_model}",
                 "ok": False,
                 "latency_ms": ms,
                 "tokens": 0,
@@ -278,6 +282,8 @@ async def run_live_arena(
                 "verifier_gate": None,
                 "verifier_passed": False,
                 "verifier_error": None,
+                "reasoning_content": None,
+                "fallback_from": None,
                 "output": "",
                 "error": str(exc)[:240],
             }

@@ -618,17 +618,30 @@ class OmniRouterEngine:
                     reward=fail_reward,
                     source="speculative_verifier_fail",
                 )
-                next_tier = (
-                    ComplexityTier.TIER_2_DEEPSEEK
-                    if used_tier == ComplexityTier.TIER_1_LOCAL and self.is_deepseek_ready()
-                    else ComplexityTier.TIER_3_FLASH
+                current_ds_mode = str(exec_request.metadata.get("deepseek_mode", "chat")).lower()
+                use_free_reasoner_escalation = (
+                    used_tier == ComplexityTier.TIER_2_DEEPSEEK
+                    and current_ds_mode != "reasoner"
+                    and self.fast_pool.is_ready()
                 )
+                if use_free_reasoner_escalation:
+                    next_tier = ComplexityTier.TIER_2_DEEPSEEK
+                    esc_visited: set[ComplexityTier] = set()
+                    esc_meta = {**exec_request.metadata, "deepseek_mode": "reasoner"}
+                else:
+                    next_tier = (
+                        ComplexityTier.TIER_2_DEEPSEEK
+                        if used_tier == ComplexityTier.TIER_1_LOCAL and self.is_deepseek_ready()
+                        else ComplexityTier.TIER_3_FLASH
+                    )
+                    esc_visited = {used_tier}
+                    esc_meta = dict(exec_request.metadata)
                 fix_prompt = (
                     f"{exec_request.prompt}\n\n"
                     f"[VERIFICADOR DETERMINISTICO FALHOU ({ver.gate})]: {ver.error_detail}\n"
                     f"Corrija a saida anterior atendendo estritamente ao contrato."
                 )
-                esc_req = exec_request.model_copy(update={"prompt": fix_prompt})
+                esc_req = exec_request.model_copy(update={"prompt": fix_prompt, "metadata": esc_meta})
                 try:
                     result, provider_type, account_id, used_tier, ledger_id = await self._dispatch_with_failover(
                         request=esc_req,
@@ -636,7 +649,7 @@ class OmniRouterEngine:
                         target_tier=next_tier,
                         corr_id=corr_id,
                         started_at=started_at,
-                        visited_tiers={used_tier},
+                        visited_tiers=esc_visited,
                         diet_tokens_saved=diet_tokens_saved,
                     )
                     speculative_escalated = True
@@ -896,6 +909,7 @@ class OmniRouterEngine:
             # 2a. Preferencia absoluta pelo Fast HTTP Pool (sub-segundo a 2s, failover 429 automatico)
             if self.fast_pool.is_ready():
                 preferred_ep = request.metadata.get("preferred_fast_endpoint")
+                model_override = request.metadata.get("fast_pool_model")
                 ledger_id = await self.repo.reserve_usage(
                     corr_id, None, target_tier, "fast_pool:auto",
                     classification.estimated_input_tokens, classification.estimated_output_tokens,
@@ -908,6 +922,7 @@ class OmniRouterEngine:
                             response_schema=request.response_schema,
                             mode=ds_mode,
                             preferred_endpoint_id=str(preferred_ep) if preferred_ep else None,
+                            model_override=str(model_override) if model_override else None,
                         )
                     total = res.prompt_tokens + res.completion_tokens
                     cost_usd = float((res.raw_metadata or {}).get("cost_usd", 0.0))
@@ -1076,8 +1091,16 @@ class OmniRouterEngine:
             and policy.get("allow_downgrade_to_tier2", True)
             and self.is_deepseek_ready()
         ):
+            downgraded_req = request
+            if (
+                ComplexityTier.TIER_4_PRO in visited
+                and "deepseek_mode" not in (request.metadata or {})
+            ):
+                downgraded_req = request.model_copy(
+                    update={"metadata": {**(request.metadata or {}), "deepseek_mode": "reasoner"}}
+                )
             return await self._dispatch_with_failover(
-                request, classification, ComplexityTier.TIER_2_DEEPSEEK, corr_id, started_at, visited, diet_tokens_saved
+                downgraded_req, classification, ComplexityTier.TIER_2_DEEPSEEK, corr_id, started_at, visited, diet_tokens_saved
             )
         if (
             ComplexityTier.TIER_1_LOCAL not in visited

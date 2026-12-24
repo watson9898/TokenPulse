@@ -1,11 +1,18 @@
 {
-  "version": "2.13.0",
+  "version": "3.1.0",
   "categories": [
     {
       "id": "economy",
       "title": "Economia de Tokens & IAs Locais",
       "desc": "Base obrigatoria para cortar gastos de cota Pro usando modelos locais gratis, RAG externo e compressao de contexto.",
       "items": [
+        {
+          "name": "NVIDIA Nemotron 3 Ultra (550B MoE — 1M Contexto Gratis)",
+          "badge": "Novo v3.1",
+          "summary": "Modelo aberto de fronteira da NVIDIA (550B totais / 55B ativos, licenca comercial OpenMDW-1.1) para raciocinio profundo, codigo e agentes longos. Gratis para testes no NVIDIA NIM e OpenRouter :free — ja integrado no Fast Pool, Arena, Enxame e MCP (delegate_code_task modo reasoner).",
+          "install_cmd": "https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b",
+          "url": "https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b"
+        },
         {
           "name": "NotebookLM (Gemini Notebook) MCP + CLI",
           "badge": "Novo v2.10",

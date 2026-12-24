@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -16,6 +17,32 @@ from omnirouter.providers.base import (
 )
 from omnirouter.providers.deepseek_provider import estimate_deepseek_cost_usd
 
+_THINK_BLOCK_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL | re.IGNORECASE)
+
+
+def _extract_text_and_reasoning(message: dict[str, Any]) -> tuple[str, str | None]:
+    """Extrai texto limpo e rastro de raciocinio (reasoning_content / <think>) para nao quebrar verificadores AST/JSON."""
+    raw_content = str(message.get("content") or "")
+    reasoning = message.get("reasoning_content") or message.get("reasoning")
+    reasoning_parts: list[str] = []
+    if isinstance(reasoning, str) and reasoning.strip():
+        reasoning_parts.append(reasoning.strip())
+
+    if "<think>" in raw_content.lower():
+        for match in _THINK_BLOCK_RE.findall(raw_content):
+            if match.strip():
+                reasoning_parts.append(match.strip())
+        cleaned = _THINK_BLOCK_RE.sub("", raw_content).strip()
+        if cleaned:
+            raw_content = cleaned
+    else:
+        raw_content = raw_content.strip()
+
+    combined_reasoning = "\n\n".join(reasoning_parts) if reasoning_parts else None
+    if not raw_content and combined_reasoning:
+        raw_content = combined_reasoning
+    return raw_content, combined_reasoning
+
 
 @dataclass
 class FastPoolEndpointConfig:
@@ -25,8 +52,10 @@ class FastPoolEndpointConfig:
     api_key_env: str
     default_model: str
     reasoner_model: str | None = None
+    reasoner_fallback_models: tuple[str, ...] = ()
     is_free_tier: bool = True
     priority_weight: int = 10
+    reasoner_priority_weight: int | None = None
     extra_headers: dict[str, str] = field(default_factory=dict)
     enabled: bool = True
     signup_hint: str = ""
@@ -43,17 +72,20 @@ DEFAULT_FAST_POOL_PROFILES: tuple[FastPoolEndpointConfig, ...] = (
         reasoner_model="openai/gpt-oss-120b",
         is_free_tier=True,
         priority_weight=1,
+        reasoner_priority_weight=3,
         signup_hint="console.groq.com/keys",
     ),
     FastPoolEndpointConfig(
         endpoint_id="nvidia_nim",
-        label="NVIDIA NIM — Poolside Laguna (Code) + Nemotron 120B (Gratis)",
+        label="NVIDIA NIM — Poolside Laguna + Nemotron 3 Ultra 550B (Gratis)",
         base_url="https://integrate.api.nvidia.com/v1",
         api_key_env="NVIDIA_API_KEY",
         default_model="poolside/laguna-xs-2.1",
-        reasoner_model="nvidia/nemotron-3.5-super-vl-120b-a12b",
+        reasoner_model="nvidia/nemotron-3-ultra-550b-a55b",
+        reasoner_fallback_models=("nvidia/nemotron-3.5-super-vl-120b-a12b",),
         is_free_tier=True,
         priority_weight=2,
+        reasoner_priority_weight=1,
         signup_hint="build.nvidia.com",
     ),
     FastPoolEndpointConfig(
@@ -65,17 +97,20 @@ DEFAULT_FAST_POOL_PROFILES: tuple[FastPoolEndpointConfig, ...] = (
         reasoner_model="gemini-3-flash-preview",
         is_free_tier=True,
         priority_weight=3,
+        reasoner_priority_weight=4,
         signup_hint="aistudio.google.com/apikey",
     ),
     FastPoolEndpointConfig(
         endpoint_id="openrouter_free",
-        label="OpenRouter (:free Aggregator)",
+        label="OpenRouter (:free + Nemotron 3 Ultra 550B)",
         base_url="https://openrouter.ai/api/v1",
         api_key_env="OPENROUTER_API_KEY",
         default_model="openrouter/free",
-        reasoner_model="openrouter/free",
+        reasoner_model="nvidia/nemotron-3-ultra-550b-a55b:free",
+        reasoner_fallback_models=("openrouter/free",),
         is_free_tier=True,
         priority_weight=4,
+        reasoner_priority_weight=2,
         extra_headers={
             "HTTP-Referer": "https://github.com/TokenPulse",
             "X-Title": "TokenPulse Local Control Plane",
@@ -118,6 +153,7 @@ class _EndpointRuntimeState:
     last_error: str | None = None
     model_deprecated: bool = False
     deprecated_model_id: str | None = None
+    deprecated_models: set[str] = field(default_factory=set)
 
 
 class OpenAICompatiblePoolProvider:
@@ -186,11 +222,16 @@ class OpenAICompatiblePoolProvider:
 
         def score(ep: FastPoolEndpointConfig) -> tuple[int, int, float]:
             st = self._states.setdefault(ep.endpoint_id, _EndpointRuntimeState())
-            # Para modo reasoner, prioriza DeepSeek se configurado; caso contrario prioriza free-tier primeiro + menor latencia EMA
+            # Para modo reasoner, prioriza DeepSeek se configurado; entre provedores gratis prioriza Nemotron 3 Ultra 550B
             if mode == "reasoner" and ep.endpoint_id == "deepseek_api":
                 return (0, 0, st.ema_latency_ms)
             free_rank = 0 if ep.is_free_tier else 1
-            return (free_rank, ep.priority_weight, st.ema_latency_ms)
+            weight = (
+                ep.reasoner_priority_weight
+                if mode == "reasoner" and ep.reasoner_priority_weight is not None
+                else ep.priority_weight
+            )
+            return (free_rank, weight, st.ema_latency_ms)
 
         ready.sort(key=score)
         return ready
@@ -211,6 +252,7 @@ class OpenAICompatiblePoolProvider:
         st = self._states.setdefault(endpoint_id, _EndpointRuntimeState())
         st.model_deprecated = True
         st.deprecated_model_id = model_name
+        st.deprecated_models.add(model_name)
         st.error_count += 1
         st.last_error = f"MODEL_DEPRECATED ({model_name}): {reason[:200]}"
 
@@ -228,6 +270,25 @@ class OpenAICompatiblePoolProvider:
         # Media movel exponencial (alpha=0.3) para favorecer provedores mais rapidos
         st.ema_latency_ms = round(0.7 * st.ema_latency_ms + 0.3 * max(50.0, latency_ms), 1)
 
+    def _candidate_models_for(
+        self,
+        ep: FastPoolEndpointConfig,
+        mode: str,
+        model_override: str | None = None,
+    ) -> list[str]:
+        if model_override and model_override.strip():
+            return [model_override.strip()]
+        if mode != "reasoner":
+            return [ep.default_model]
+        raw_list = [ep.reasoner_model or ep.default_model, *ep.reasoner_fallback_models]
+        deduped: list[str] = []
+        for m in raw_list:
+            if m and m not in deduped:
+                deduped.append(m)
+        st = self._states.setdefault(ep.endpoint_id, _EndpointRuntimeState())
+        active = [m for m in deduped if m not in st.deprecated_models]
+        return active if active else deduped
+
     async def generate(
         self,
         prompt: str,
@@ -235,6 +296,7 @@ class OpenAICompatiblePoolProvider:
         response_schema: dict[str, Any] | None = None,
         mode: str = "chat",
         preferred_endpoint_id: str | None = None,
+        model_override: str | None = None,
     ) -> ProviderResult:
         candidates = self._rank_candidates(mode=mode)
         if preferred_endpoint_id:
@@ -248,12 +310,18 @@ class OpenAICompatiblePoolProvider:
         last_err: Exception | None = None
         for ep in candidates:
             try:
+                override_for_ep = (
+                    model_override
+                    if (model_override and (not preferred_endpoint_id or ep.endpoint_id == preferred_endpoint_id))
+                    else None
+                )
                 return await self._call_endpoint(
                     ep=ep,
                     prompt=prompt,
                     system_prompt=system_prompt,
                     response_schema=response_schema,
                     mode=mode,
+                    model_override=override_for_ep,
                 )
             except RateLimitError as exc:
                 self._trip_cooldown(ep.endpoint_id, str(exc), is_rate_limit=True)
@@ -274,16 +342,14 @@ class OpenAICompatiblePoolProvider:
         system_prompt: str | None,
         response_schema: dict[str, Any] | None,
         mode: str,
+        model_override: str | None = None,
     ) -> ProviderResult:
         api_key = self._api_key_for(ep)
         if len(api_key) <= 8:
             raise ProviderError(f"{ep.api_key_env} nao configurada.")
 
-        model_name = (
-            (ep.reasoner_model or ep.default_model)
-            if mode == "reasoner"
-            else ep.default_model
-        )
+        candidate_models = self._candidate_models_for(ep, mode=mode, model_override=model_override)
+        st = self._states.setdefault(ep.endpoint_id, _EndpointRuntimeState())
 
         messages: list[dict[str, str]] = []
         if system_prompt:
@@ -296,74 +362,125 @@ class OpenAICompatiblePoolProvider:
             messages.append({"role": "system", "content": schema_note})
         messages.append({"role": "user", "content": prompt})
 
-        body: dict[str, Any] = {
-            "model": model_name,
-            "messages": messages,
-        }
-        if "kimi-k3" in model_name:
-            body["reasoning_effort"] = "low"
-        if response_schema is not None and ep.endpoint_id in ("groq", "cerebras", "deepseek_api") and model_name != "deepseek-reasoner":
-            body["response_format"] = {"type": "json_object"}
-
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             **ep.extra_headers,
         }
 
-        t0 = time.perf_counter()
         client = self._get_client()
-        resp = await client.post(
-            f"{ep.base_url.rstrip('/')}/chat/completions",
-            headers=headers,
-            json=body,
-        )
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        fallback_from: str | None = None
+        last_exc: Exception | None = None
 
-        if resp.status_code == 429:
-            raise RateLimitError(f"{ep.endpoint_id} retornou 429: {resp.text[:220]}")
-        if resp.status_code in (404, 410):
-            self._mark_deprecated(ep.endpoint_id, model_name, resp.text[:220])
-            raise ProviderError(
-                f"{ep.endpoint_id} modelo aposentado/indisponivel (HTTP {resp.status_code}): {resp.text[:220]}"
+        for idx, model_name in enumerate(candidate_models):
+            has_next = idx + 1 < len(candidate_models)
+            body: dict[str, Any] = {
+                "model": model_name,
+                "messages": messages,
+            }
+            if "kimi-k3" in model_name:
+                body["reasoning_effort"] = "low"
+            if "nemotron-3-ultra" in model_name.lower() and ep.endpoint_id == "nvidia_nim":
+                # Recomendacao oficial NVIDIA NIM: garante content nao-vazio e desliga thinking quando JSON estrito e exigido
+                body["chat_template_kwargs"] = {
+                    "enable_thinking": response_schema is None and mode == "reasoner",
+                    "force_nonempty_content": True,
+                }
+            if (
+                response_schema is not None
+                and ep.endpoint_id in ("groq", "cerebras", "deepseek_api")
+                and model_name != "deepseek-reasoner"
+            ):
+                body["response_format"] = {"type": "json_object"}
+
+            t0 = time.perf_counter()
+            resp = await client.post(
+                f"{ep.base_url.rstrip('/')}/chat/completions",
+                headers=headers,
+                json=body,
             )
-        if resp.status_code >= 400:
-            raise ProviderError(
-                f"{ep.endpoint_id} erro HTTP {resp.status_code}: {resp.text[:260]}"
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+            if resp.status_code == 429:
+                rl_err = RateLimitError(f"{ep.endpoint_id} retornou 429: {resp.text[:220]}")
+                if has_next:
+                    fallback_from = fallback_from or model_name
+                    last_exc = rl_err
+                    continue
+                raise rl_err
+            if resp.status_code in (404, 410):
+                st.deprecated_models.add(model_name)
+                dep_err = ProviderError(
+                    f"{ep.endpoint_id} modelo aposentado/indisponivel (HTTP {resp.status_code}): {resp.text[:220]}"
+                )
+                if has_next:
+                    fallback_from = fallback_from or model_name
+                    last_exc = dep_err
+                    continue
+                if mode != "reasoner" or model_name == ep.default_model:
+                    self._mark_deprecated(ep.endpoint_id, model_name, resp.text[:220])
+                raise dep_err
+            if resp.status_code >= 400:
+                body_snippet = resp.text[:260]
+                is_transient_model_error = (
+                    resp.status_code >= 500
+                    or (resp.status_code == 400 and "degraded" in body_snippet.lower())
+                )
+                http_err = ProviderError(
+                    f"{ep.endpoint_id} erro HTTP {resp.status_code}: {body_snippet}"
+                )
+                if has_next and is_transient_model_error:
+                    fallback_from = fallback_from or model_name
+                    last_exc = http_err
+                    continue
+                raise http_err
+
+            data = resp.json()
+            choices = data.get("choices") or []
+            if not choices:
+                empty_err = ProviderError(f"{ep.endpoint_id} retornou resposta sem choices.")
+                if has_next:
+                    fallback_from = fallback_from or model_name
+                    last_exc = empty_err
+                    continue
+                raise empty_err
+
+            msg = choices[0].get("message") or {}
+            text, reasoning_content = _extract_text_and_reasoning(msg)
+            usage = data.get("usage") or {}
+            prompt_tokens = int(usage.get("prompt_tokens") or estimate_tokens(prompt))
+            completion_tokens = int(usage.get("completion_tokens") or estimate_tokens(text))
+            cached_tokens = int(usage.get("prompt_cache_hit_tokens") or 0)
+
+            cost_usd = (
+                estimate_deepseek_cost_usd(model_name, prompt_tokens, completion_tokens, cached_tokens)
+                if ep.endpoint_id == "deepseek_api"
+                else 0.0
             )
 
-        data = resp.json()
-        choices = data.get("choices") or []
-        if not choices:
-            raise ProviderError(f"{ep.endpoint_id} retornou resposta sem choices.")
+            self._record_success(ep.endpoint_id, elapsed_ms)
 
-        text = str(choices[0].get("message", {}).get("content", "") or "").strip()
-        usage = data.get("usage") or {}
-        prompt_tokens = int(usage.get("prompt_tokens") or estimate_tokens(prompt))
-        completion_tokens = int(usage.get("completion_tokens") or estimate_tokens(text))
-        cached_tokens = int(usage.get("prompt_cache_hit_tokens") or 0)
-
-        cost_usd = (
-            estimate_deepseek_cost_usd(model_name, prompt_tokens, completion_tokens, cached_tokens)
-            if ep.endpoint_id == "deepseek_api"
-            else 0.0
-        )
-
-        self._record_success(ep.endpoint_id, elapsed_ms)
-
-        return ProviderResult(
-            text=text,
-            prompt_tokens=prompt_tokens,
-            completion_tokens=completion_tokens,
-            cached_tokens=cached_tokens,
-            model_name=f"{ep.endpoint_id}:{model_name}",
-            raw_metadata={
+            raw_meta: dict[str, Any] = {
                 "cost_usd": cost_usd,
                 "provider": ep.endpoint_id,
                 "is_free_tier": ep.is_free_tier,
                 "endpoint_latency_ms": int(elapsed_ms),
-            },
-        )
+            }
+            if reasoning_content:
+                raw_meta["reasoning_content"] = reasoning_content[:4000]
+            if fallback_from:
+                raw_meta["fallback_from"] = fallback_from
+
+            return ProviderResult(
+                text=text,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                cached_tokens=cached_tokens,
+                model_name=f"{ep.endpoint_id}:{model_name}",
+                raw_metadata=raw_meta,
+            )
+
+        raise last_exc or ProviderError(f"{ep.endpoint_id} sem modelos candidatos disponiveis.")
 
     async def probe_all_configured(self) -> list[dict[str, Any]]:
         """Executa sonda rapida (1 micro-prompt) em cada endpoint configurado para verificar saude e latencia real."""
@@ -446,6 +563,7 @@ class OpenAICompatiblePoolProvider:
                     "api_key_env": ep.api_key_env,
                     "default_model": ep.default_model,
                     "reasoner_model": ep.reasoner_model,
+                    "reasoner_fallback_models": list(ep.reasoner_fallback_models),
                     "is_free_tier": ep.is_free_tier,
                     "configured": configured,
                     "state": state_str,
@@ -455,6 +573,7 @@ class OpenAICompatiblePoolProvider:
                     "rate_limit_count": st.rate_limit_count,
                     "error_count": st.error_count,
                     "last_error": st.last_error,
+                    "deprecated_models": sorted(st.deprecated_models),
                     "signup_hint": ep.signup_hint,
                 }
             )

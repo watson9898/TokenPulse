@@ -138,8 +138,10 @@ async def delegate_code_task(
     file_context: str = "",
     language: str = "",
     mode: str = "chat",
+    preferred_endpoint: str = "",
 ) -> str:
-    """Offload boilerplate, tests, web/iOS screens, OpenSCAD edits, or lint fixes to DeepSeek/OpenCode with AST Context Diet & deterministic verification."""
+    """Offload code, tests, refactoring, OpenSCAD edits, or deep reasoning (mode='reasoner' -> NVIDIA Nemotron 3 Ultra 550B 1M ctx $0) to Fast Pool with AST Context Diet & deterministic verification."""
+    is_reasoner = mode == "reasoner"
     diet_tokens_saved = 0
     diet_strategy = "passthrough"
     ctx_hdr = ""
@@ -148,7 +150,7 @@ async def delegate_code_task(
             file_context,
             instruction=instruction,
             language=language,
-            max_chars=12000,
+            max_chars=32000 if is_reasoner else 12000,
         )
         diet_tokens_saved = comp.tokens_saved
         diet_strategy = comp.strategy
@@ -156,17 +158,20 @@ async def delegate_code_task(
 
     lang_hdr = f"Linguagem: {language}\n" if language else ""
     prompt = f"{lang_hdr}{ctx_hdr}Tarefa:\n{instruction}"
+    meta: dict[str, Any] = {
+        "source": "mcp",
+        "language": language,
+        "deepseek_mode": "reasoner" if is_reasoner else "chat",
+        "diet_tokens_saved": diet_tokens_saved,
+        "speculative_verify": True,
+    }
+    if preferred_endpoint.strip():
+        meta["preferred_fast_endpoint"] = preferred_endpoint.strip().lower()
     req = RouteRequest(
         prompt=prompt,
         pipeline_tag="code_boilerplate",
         force_tier=ComplexityTier.TIER_2_DEEPSEEK,
-        metadata={
-            "source": "mcp",
-            "language": language,
-            "deepseek_mode": "reasoner" if mode == "reasoner" else "chat",
-            "diet_tokens_saved": diet_tokens_saved,
-            "speculative_verify": True,
-        },
+        metadata=meta,
     )
     res = await _route_via_control_plane(req)
     return json.dumps(
