@@ -1022,7 +1022,7 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">&#9889; Control Plane v3 &mdash; Fast Pool (APIs Gr&aacute;tis), Bandit LinUCB &amp; FinOps ROI</h3>
-              <div class="card-hint">Conecte chaves gratuitas (<strong>Groq</strong>, <strong>NVIDIA NIM</strong>, <strong>OpenRouter</strong>, <strong>Google AI Studio</strong>) com <strong>SecretGuard</strong> autom&aacute;tico, cache sem&acirc;ntico e verificador determin&iacute;stico.</div>
+              <div class="card-hint">Conecte chaves gratuitas (<strong>Groq</strong>, <strong>NVIDIA NIM / Nemotron 3 Ultra 550B</strong>, <strong>OpenRouter</strong>, <strong>Google AI Studio</strong>) com <strong>SecretGuard</strong> autom&aacute;tico, cache sem&acirc;ntico e verificador determin&iacute;stico.</div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <button id="roiWin24h" class="btn primary" style="padding:4px 9px;font-size:11.5px;" onclick="setRoiWindow('24h')">24h</button>
@@ -1059,9 +1059,9 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--bg-inset);border:1px solid var(--border-strong);">
             <select id="fpEndpointSelect" aria-label="Selecionar provedor Fast Pool" style="min-width:210px;">
               <option value="groq">Groq LPU (Gr&aacute;tis &mdash; console.groq.com)</option>
-              <option value="openrouter_free">OpenRouter :free (Gr&aacute;tis &mdash; openrouter.ai)</option>
+              <option value="nvidia_nim">NVIDIA NIM &mdash; Poolside Laguna + Nemotron 3 Ultra 550B (Gr&aacute;tis)</option>
+              <option value="openrouter_free">OpenRouter :free + Nemotron 3 Ultra 550B (Gr&aacute;tis &mdash; openrouter.ai)</option>
               <option value="google_aistudio">Google AI Studio Flash (Gr&aacute;tis &mdash; aistudio.google.com)</option>
-              <option value="nvidia_nim">NVIDIA NIM — Poolside Laguna + Nemotron 120B (Gr&aacute;tis)</option>
               <option value="deepseek_api">DeepSeek API Direta (Pay-as-you-go)</option>
               <option value="cerebras">Cerebras (Trial $5 / Pay-as-you-go)</option>
             </select>
@@ -1072,7 +1072,7 @@
 
           <div class="table-scroll">
             <table>
-              <thead><tr><th>Provedor Fast Pool</th><th>Modelo Padr&atilde;o</th><th>Custo</th><th>Estado</th><th>Lat&ecirc;ncia EMA</th><th>Sucesso / 429</th></tr></thead>
+              <thead><tr><th>Provedor Fast Pool</th><th>Modelos (Chat / Reasoner)</th><th>Custo</th><th>Estado</th><th>Lat&ecirc;ncia EMA</th><th>Sucesso / 429</th></tr></thead>
               <tbody id="fastPoolBody"><tr><td colspan="6" style="color:var(--muted);">Carregando Fast Pool…</td></tr></tbody>
             </table>
           </div>
@@ -1114,16 +1114,21 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">Simulador de Roteamento &mdash; Para que serve?</h3>
-              <div class="card-hint">Teste qualquer pedido antes de rodar nos seus agentes para ver se o TokenPulse manda para <strong>Ollama Gr&aacute;tis</strong>, <strong>DeepSeek</strong> ou <strong>Gemini Pro</strong>, e verifique se o servidor MCP est&aacute; respondendo.</div>
+              <div class="card-hint">Teste qualquer pedido antes de rodar nos seus agentes para ver se o TokenPulse manda para <strong>Ollama Gr&aacute;tis</strong>, <strong>Fast Pool / Nemotron 3 Ultra 550B</strong> ou <strong>Gemini Pro</strong>, e verifique se o servidor MCP est&aacute; respondendo.</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Crie titulo e tags SEO para anuncio de suporte 3D articulado')">Ex: Tarefa Simples (Ollama)</button>
-            <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Escreva testes unitarios em Python pytest para validar CPF e CEP')">Ex: C&oacute;digo / Testes (DeepSeek)</button>
+            <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Escreva testes unitarios em Python pytest para validar CPF e CEP')">Ex: C&oacute;digo / Testes (Fast Pool)</button>
+            <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Analise gargalos de concorrencia em um roteador assincrono Python com SQLite WAL e proponha um plano de refatoracao passo a passo', 'nemotron_ultra')">Ex: Racioc&iacute;nio (Nemotron 3 Ultra 550B)</button>
             <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillSimPrompt('Projete a arquitetura completa de um sistema distribuido multi-tenant com failover e auditoria')">Ex: Arquitetura (Pro)</button>
           </div>
           <textarea id="testPrompt" rows="3" aria-label="Prompt para testar roteamento" placeholder="Digite ou escolha um exemplo acima para testar o roteamento real…"></textarea>
-          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center;">
+            <select id="simTargetMode" aria-label="Modo de execucao do Simulador" style="min-width:220px;">
+              <option value="auto">Roteamento Autom&aacute;tico (Control Plane)</option>
+              <option value="nemotron_ultra">For&ccedil;ar Nemotron 3 Ultra 550B (Reasoner $0)</option>
+            </select>
             <button class="btn primary" onclick="runTest(true)">Analisar Destino (0 tokens)</button>
             <button class="btn ok" onclick="runTest(false)">Executar na IA Escolhida</button>
             <button class="btn cyan" onclick="testMcp()">Testar Servidor MCP</button>
@@ -1136,15 +1141,15 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">&#9876;&#65039; Arena Ao Vivo &mdash; Comparar IAs Gr&aacute;tis Lado a Lado</h3>
-              <div class="card-hint">Dispara o mesmo prompt em paralelo nos seus provedores ativos (<strong>Groq</strong>, <strong>NVIDIA Poolside</strong>, <strong>OpenRouter</strong>, <strong>Google AI Studio</strong>), valida com <strong>Verificador Zero-LLM</strong> e treina o <strong>Bandit LinUCB</strong> com seu voto.</div>
+              <div class="card-hint">Dispara o mesmo prompt em paralelo nos seus provedores ativos (<strong>Groq</strong>, <strong>NVIDIA NIM / Nemotron 3 Ultra 550B</strong>, <strong>OpenRouter</strong>, <strong>Google AI Studio</strong>), valida com <strong>Verificador Zero-LLM</strong> e treina o <strong>Bandit LinUCB</strong> com seu voto.</div>
             </div>
             <span id="arenaStatusTag" class="tag">Pronto</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <input id="arenaLang" type="text" placeholder="Linguagem (opcional, ex: python)" style="width:210px;" value="python" />
-            <select id="arenaMode" aria-label="Modo da Arena" style="width:180px;">
-              <option value="chat">Modo Chat / C&oacute;digo</option>
-              <option value="reasoner">Modo Reasoner (120B)</option>
+            <select id="arenaMode" aria-label="Modo da Arena" style="width:270px;">
+              <option value="chat">Modo Chat / C&oacute;digo R&aacute;pido</option>
+              <option value="reasoner">Modo Reasoner (Nemotron 3 Ultra 550B / 120B)</option>
             </select>
             <button id="arenaRunBtn" class="btn primary" onclick="runLiveArenaUI()">&#9876;&#65039; Disparar Arena em Paralelo ($0)</button>
           </div>
@@ -1156,7 +1161,7 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">&#128029; Mini-Enxame Paralelo (Map-Reduce $0)</h3>
-              <div class="card-hint">Cole v&aacute;rias subtarefas (1 por linha) para distribuir simultaneamente entre <strong>Groq + NVIDIA + OpenRouter + Google AI Studio</strong> — 4 tarefas conclu&iacute;das no tempo de 1.</div>
+              <div class="card-hint">Cole v&aacute;rias subtarefas (1 por linha) para distribuir simultaneamente entre <strong>Groq + NVIDIA (Poolside / Nemotron 3 Ultra 550B) + OpenRouter + Google AI Studio</strong> — 4 tarefas conclu&iacute;das no tempo de 1.</div>
             </div>
             <span id="swarmSpeedTag" class="tag ok" style="display:none;"></span>
           </div>
@@ -1164,7 +1169,11 @@
 Crie titulo SEO para organizador modular de cabos
 Crie titulo SEO para luminaria litofania personalizada
 Crie titulo SEO para porta-controle gamer de parede</textarea>
-          <div style="display:flex;gap:10px;margin-top:10px;align-items:center;">
+          <div style="display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+            <select id="swarmMode" aria-label="Modo do Mini-Enxame" style="width:255px;">
+              <option value="chat">Modo Chat R&aacute;pido (sub-segundo)</option>
+              <option value="reasoner">Modo Reasoner (Nemotron 3 Ultra 550B)</option>
+            </select>
             <button id="swarmRunBtn" class="btn ok" onclick="runSwarmUI()">&#128029; Executar Lote em Paralelo ($0)</button>
             <span id="swarmSummaryTxt" style="font-size:12.5px;color:var(--muted);"></span>
           </div>
@@ -1362,7 +1371,7 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
             </div>
 
             <!-- Card 5: OpenAI Codex CLI (GPT) -->
-            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;grid-column:1 / -1;">
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
               <div>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                   <div style="width:28px;height:28px;border-radius:7px;background:rgba(118,196,148,0.2);border:1px solid rgba(118,196,148,0.45);display:flex;align-items:center;justify-content:center;color:var(--ok);font-weight:700;">&#9673;</div>
@@ -1378,9 +1387,32 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
                 </ol>
               </div>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <div class="mono" style="flex:1;min-width:220px;font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;">npm install -g @openai/codex</div>
+                <div class="mono" style="flex:1;min-width:180px;font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;">npm install -g @openai/codex</div>
                 <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'npm install -g @openai/codex')">Copiar Instala&ccedil;&atilde;o</button>
                 <a href="https://github.com/openai/codex" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">GitHub Oficial</a>
+              </div>
+            </div>
+
+            <!-- Card 6: NVIDIA NIM — Nemotron 3 Ultra 550B -->
+            <div class="inset" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <div style="width:28px;height:28px;border-radius:7px;background:rgba(118,185,0,0.18);border:1px solid rgba(118,185,0,0.45);display:flex;align-items:center;justify-content:center;color:#5a9400;font-weight:700;">&#9889;</div>
+                  <div>
+                    <strong style="font-size:14.5px;color:#5a9400;">6. NVIDIA Nemotron 3 Ultra 550B (Gr&aacute;tis &mdash; 1M Contexto)</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">Modelo aberto MoE (550B / 55B ativos) para racioc&iacute;nio profundo, c&oacute;digo e agentes longos</div>
+                  </div>
+                </div>
+                <ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-soft);line-height:1.65;">
+                  <li>Crie uma chave gratuita (<code>nvapi-...</code>) em <code>build.nvidia.com</code> (sem cart&atilde;o) ou use sua chave gratuita do <strong>OpenRouter</strong>.</li>
+                  <li>Na aba <strong>Cotas &amp; Contas &rarr; Control Plane v3</strong>, selecione <strong>NVIDIA NIM</strong> (ou <strong>OpenRouter :free</strong>), cole a chave e clique em <strong>Salvar no Cofre</strong>.</li>
+                  <li>O TokenPulse usa o <strong>Nemotron 3 Ultra 550B</strong> automaticamente no <strong>Modo Reasoner</strong>, na <strong>Arena Ao Vivo</strong>, no <strong>Mini-Enxame</strong>, via MCP (<code>delegate_code_task</code> com <code>mode="reasoner"</code>) e com failover autom&aacute;tico para o <code>nemotron-3.5-super-vl-120b</code>!</li>
+                </ol>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <div class="mono" style="flex:1;min-width:180px;font-size:11.5px;background:#edf4fc;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:#0c4a6e;">nvidia/nemotron-3-ultra-550b-a55b</div>
+                <button class="btn ok" style="padding:6px 11px;font-size:12px;" onclick="copyCmd(this, 'nvidia/nemotron-3-ultra-550b-a55b')">Copiar ID do Modelo</button>
+                <a href="https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b" target="_blank" rel="noopener" class="btn" style="padding:6px 11px;font-size:12px;text-decoration:none;">NVIDIA NIM</a>
               </div>
             </div>
           </div>
@@ -2203,15 +2235,17 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
       showToast("Modo alterado para: " + (names[mode] || mode));
     }
 
-    function fillSimPrompt(text) {
+    function fillSimPrompt(text, mode = "auto") {
       const el = document.getElementById("testPrompt");
+      const sel = document.getElementById("simTargetMode");
+      if (sel) sel.value = mode || "auto";
       if (el) { el.value = text; el.focus(); }
     }
 
     const TIER_NAMES = {
       0: "Tier 0 — Cache Local (0 tokens)",
       1: "Tier 1 — Ollama Local (100% Grátis)",
-      2: "Tier 2 — DeepSeek / OpenCode (Econômico)",
+      2: "Tier 2 — Fast Pool / Nemotron 3 Ultra 550B / DeepSeek",
       3: "Tier 3 — Gemini Flash (Equilibrado)",
       4: "Tier 4 — Gemini Pro / Claude (Alta Complexidade)",
     };
@@ -2223,9 +2257,10 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
         const c = data.classification;
         const tierLabel = TIER_NAMES[c.tier] || ("Tier " + c.tier);
         const conf = Math.round((c.confidence || 0) * 100);
+        const usedModel = (data.metadata && data.metadata.model) ? ` &middot; <code>${esc(data.metadata.model)}</code>` : "";
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-            <strong style="color:var(--claude);font-size:13.5px;">Destino Escolhido: ${esc(tierLabel)}</strong>
+            <strong style="color:var(--claude);font-size:13.5px;">Destino Escolhido: ${esc(tierLabel)}${usedModel}</strong>
             <span class="tag ok">Confian&ccedil;a: ${conf}%</span>
           </div>
           <div style="font-size:12.5px;color:var(--text-soft);">${esc(c.reason || "Classificação concluída.")}</div>
@@ -2256,9 +2291,18 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
     async function runTest(dryRun) {
       const prompt = document.getElementById("testPrompt").value.trim();
       if (!prompt) { showToast("Digite um pedido ou escolha um exemplo acima."); return; }
+      const targetMode = (document.getElementById("simTargetMode") || {}).value || "auto";
       document.getElementById("testOutput").textContent = "// Analisando pedido...";
       const url = dryRun ? "/v1/suggest" : "/v1/route";
-      const resp = await fetch(url, { method: "POST", headers, body: JSON.stringify({ prompt, dry_run: dryRun }) });
+      const payload = { prompt, dry_run: dryRun };
+      if (targetMode === "nemotron_ultra") {
+        payload.force_tier = 2;
+        payload.metadata = {
+          deepseek_mode: "reasoner",
+          preferred_fast_endpoint: "nvidia_nim",
+        };
+      }
+      const resp = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
       const data = await resp.json();
       renderSimSummary(data);
       document.getElementById("testOutput").textContent = JSON.stringify(data, null, 2);
@@ -2870,9 +2914,12 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
         const stTxt = ep.state === "READY" ? "Ativo" : (ep.state === "MODEL_DEPRECATED" ? "Modelo Aposentado (404/410)" : (ep.state === "COOLDOWN" ? ("Cooldown " + ep.cooldown_remaining_s + "s") : "Sem chave"));
         const costBadge = ep.is_free_tier ? '<span class="tag ok">Gratis</span>' : '<span class="tag">Pay-as-you-go</span>';
         const latTxt = ep.success_count > 0 ? (Math.round(ep.ema_latency_ms) + " ms") : "—";
+        const reasonerHtml = (ep.reasoner_model && ep.reasoner_model !== ep.default_model)
+          ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">Reasoner: <code>${esc(ep.reasoner_model)}</code></div>`
+          : "";
         return `<tr>
           <td><strong>${esc(ep.label)}</strong><div style="font-size:11px;color:var(--muted);">${esc(ep.api_key_env)} &middot; ${esc(ep.signup_hint || "")}</div></td>
-          <td><code>${esc(ep.default_model)}</code></td>
+          <td><code>${esc(ep.default_model)}</code>${reasonerHtml}</td>
           <td>${costBadge}</td>
           <td><span class="tag ${stCls}">${esc(stTxt)}</span></td>
           <td>${latTxt}</td>
@@ -2944,15 +2991,21 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
           const vBadge = c.verifier_passed === true
             ? '<span class="tag ok">Verificador OK</span>'
             : (c.verifier_passed === false ? '<span class="tag err">Falhou AST/JSON</span>' : '<span class="tag">Sem gate</span>');
+          const fbBadge = c.fallback_from ? `<span class="tag warn" title="Fallback automatico de ${esc(c.fallback_from)}">Fallback</span>` : "";
+          const reasoningHtml = c.reasoning_content
+            ? `<details style="font-size:11.5px;color:var(--muted);"><summary style="cursor:pointer;">Ver rastro de racioc&iacute;nio (${c.reasoning_content.length} chars)</summary><pre class="terminal" style="margin-top:6px;max-height:130px;overflow:auto;font-size:11px;">${esc(c.reasoning_content)}</pre></details>`
+            : "";
           const statusColor = c.ok ? "var(--border-strong)" : "rgba(239,68,68,.5)";
           return `<div style="padding:12px;border-radius:10px;background:var(--bg-inset);border:1px solid ${statusColor};display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong>${esc(c.model || c.endpoint_id)}</strong>
-              <div style="display:flex;gap:6px;align-items:center;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <span class="tag">${c.latency_ms} ms</span>
+                ${fbBadge}
                 ${vBadge}
               </div>
             </div>
+            ${reasoningHtml}
             <pre class="terminal" style="margin:0;max-height:210px;overflow:auto;font-size:12px;">${esc(c.ok ? c.output : ("ERRO: " + c.error))}</pre>
             ${c.ok ? `<button class="btn ok" style="padding:5px 10px;font-size:12px;align-self:flex-start;" onclick="voteArenaWinner('${esc(c.endpoint_id)}', ${c.latency_ms})">&#127942; Votar Vencedor (Treinar Bandit)</button>` : ""}
           </div>`;
@@ -2990,14 +3043,15 @@ Crie titulo SEO para porta-controle gamer de parede</textarea>
     async function runSwarmUI() {
       const lines = (document.getElementById("swarmLines").value || "").split("\n").map(s => s.trim()).filter(Boolean);
       if (!lines.length) return;
+      const swarmMode = (document.getElementById("swarmMode") || {}).value || "chat";
       const btn = document.getElementById("swarmRunBtn");
       const speedTag = document.getElementById("swarmSpeedTag");
       const sumTxt = document.getElementById("swarmSummaryTxt");
       const box = document.getElementById("swarmResultsBox");
       btn.disabled = true;
-      sumTxt.textContent = "Distribuindo " + lines.length + " tarefas em paralelo...";
+      sumTxt.textContent = "Distribuindo " + lines.length + " tarefas em paralelo (" + swarmMode + ")...";
       try {
-        const items = lines.map((p, i) => ({ task_id: "sub_" + (i + 1), prompt: p }));
+        const items = lines.map((p, i) => ({ task_id: "sub_" + (i + 1), prompt: p, mode: swarmMode }));
         const resp = await fetch("/v1/swarm/map-reduce", {
           method: "POST",
           headers,

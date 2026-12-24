@@ -5,7 +5,7 @@
 <h1 align="center">TokenPulse v3.0 — Inference Control Plane</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/pytest-42%20passed-76C494" alt="pytest 42 passed" />
+  <img src="https://img.shields.io/badge/pytest-48%20passed-76C494" alt="pytest 48 passed" />
   <img src="https://img.shields.io/badge/Control%20Plane-v3.0%20LinUCB%20%2B%20Fast%20Pool-0068B5" alt="Control Plane v3.0" />
   <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT%20%28100%25%20Gr%C3%A1tis%29-76C494" alt="MIT Free" />
 </p>
@@ -19,20 +19,20 @@
 
 ## Novidades da v3.0 (De Roteador Simples para Inference Control Plane)
 
-- **Fast Pool Gr&aacute;tis Sub-Segundo (`OpenAICompatiblePoolProvider`)**: conex&atilde;o HTTP keep-alive com failover autom&aacute;tico em `429`, detec&ccedil;&atilde;o de modelos aposentados (`404/410 → MODEL_DEPRECATED`), ranking por lat&ecirc;ncia EMA e sonda de sa&uacute;de em 1 clique:
+- **Fast Pool Gr&aacute;tis Sub-Segundo (`OpenAICompatiblePoolProvider`)**: conex&atilde;o HTTP keep-alive com failover autom&aacute;tico em `429`, fallback por modelo em `404/400 DEGRADED`, detec&ccedil;&atilde;o de modelos aposentados (`404/410 → MODEL_DEPRECATED`), extra&ccedil;&atilde;o limpa de `<think>`/`reasoning_content`, ranking por lat&ecirc;ncia EMA e sonda de sa&uacute;de em 1 clique:
   - **Groq LPU** (`qwen/qwen3.8-27b` / `openai/gpt-oss-120b` — `~270–700 ms`, `$0`)
-  - **NVIDIA NIM** (`poolside/laguna-xs-2.1` para c&oacute;digo + `nvidia/nemotron-3.5-super-vl-120b-a12b` — `~440 ms`, `$0`)
+  - **NVIDIA NIM** (`poolside/laguna-xs-2.1` para c&oacute;digo r&aacute;pido + **`nvidia/nemotron-3-ultra-550b-a55b`** 550B/55B ativos com **1M contexto** no modo Reasoner e failover autom&aacute;tico para `nvidia/nemotron-3.5-super-vl-120b-a12b` — `$0`)
   - **Google AI Studio** (`gemini-flash-lite-latest` / `gemini-3-flash-preview` — **1M tokens de contexto gr&aacute;tis**)
-  - **OpenRouter `:free`** + **DeepSeek API** (pay-as-you-go opcional)
+  - **OpenRouter `:free`** (`openrouter/free` + **`nvidia/nemotron-3-ultra-550b-a55b:free`** no modo Reasoner) + **DeepSeek API** (pay-as-you-go opcional)
 - **SecretGuard Autom&aacute;tico (`< 1 ms`)**: detecta chaves de API (`nvapi-`, `sk-`, `gsk_`, `AIza`, `ghp_`, JWTs, PEMs, `.env`) e desvia automaticamente para o **Ollama offline** ou redige credenciais antes de sair para APIs gratuitas na nuvem.
 - **Cache em 2 Camadas (Exato SHA-256 + Sem&acirc;ntico Local)**: vetoriza&ccedil;&atilde;o densa pura em Python (zero depend&ecirc;ncias pesadas) com **guarda de invariantes num&eacute;ricos e caminhos de arquivo** (impede que `"15 mm"` acerte cache de `"20 mm"`).
 - **Roteador Adaptativo *Disjoint LinUCB* (Contextual Bandit)**: atualiza&ccedil;&atilde;o exata de Sherman-Morrison $O(d^2)$ persistida em SQLite WAL — aprende automaticamente qual tier entrega melhor qualidade/lat&ecirc;ncia sem retrabalho.
-- **Verificador Determin&iacute;stico (Zero-LLM) + Escala&ccedil;&atilde;o Especulativa**: valida localmente em `< 2 ms` contratos **JSON Schema**, sintaxe **Python AST** e delimitadores de **OpenSCAD/JS/TS/Dart/Kotlin**. Se o tier barato falhar, escala 1x para o tier superior j&aacute; injetando o erro exato.
+- **Verificador Determin&iacute;stico (Zero-LLM) + Escala&ccedil;&atilde;o Especulativa Inteligente**: valida localmente em `< 2 ms` contratos **JSON Schema**, sintaxe **Python AST** e delimitadores de **OpenSCAD/JS/TS/Dart/Kotlin**. Se o Tier 2 r&aacute;pido falhar, escala primeiro para o **Reasoner Gr&aacute;tis (Nemotron 3 Ultra 550B)** injetando o erro exato antes de gastar cota Gemini Pro/Flash.
 - **AST Context Diet (Poda Estrutural de C&oacute;digo)**: substitui cortes cegos de string podando fun&ccedil;&otilde;es irrelevantes via `ast` antes de enviar contexto para a nuvem (economia medida de at&eacute; **78%** dos tokens de entrada).
-- **Mini-Enxame Paralelo (`POST /v1/swarm/map-reduce`)**: distribui lotes de subtarefas simultaneamente entre Groq + NVIDIA + Google AI Studio + OpenRouter com verificador determin&iacute;stico.
-- **Arena Ao Vivo (`POST /v1/arena/compare` + `/v1/arena/vote`)**: dispara o mesmo prompt em paralelo nos provedores ativos, compara lat&ecirc;ncia + AST lado a lado e treina o Bandit LinUCB com 1 clique.
+- **Mini-Enxame Paralelo (`POST /v1/swarm/map-reduce`)**: distribui lotes de subtarefas simultaneamente entre Groq + NVIDIA + Google AI Studio + OpenRouter com suporte a modo **Chat** e **Reasoner (Nemotron 3 Ultra 550B)** e verificador determin&iacute;stico.
+- **Arena Ao Vivo (`POST /v1/arena/compare` + `/v1/arena/vote`)**: dispara o mesmo prompt em paralelo nos provedores ativos, compara lat&ecirc;ncia + AST + rastro de racioc&iacute;nio lado a lado e treina o Bandit LinUCB com 1 clique.
 - **FinOps ROI Honesto (`GET /v1/finops/roi?window=24h|7d|all`)**: taxa real de sucesso, *retry tax*, lat&ecirc;ncia P50/P95, hit rate exato + sem&acirc;ntico, tokens poupados pelo AST Diet e Circuit Breaker adaptativo 3 estados (`CLOSED → OPEN → HALF_OPEN` com backoff exponencial + jitter).
-- **MCP como Proxy HTTP do Control Plane**: `tokenpulse-mcp` conversa com o daemon &uacute;nico em `127.0.0.1:8765` (evita disputa SQLite e transmite SSE ao vivo), com fallback in-process se offline.
+- **MCP como Proxy HTTP do Control Plane**: `tokenpulse-mcp` conversa com o daemon &uacute;nico em `127.0.0.1:8765` (evita disputa SQLite e transmite SSE ao vivo), mantendo 4 ferramentas enxutas e suportando `delegate_code_task(mode="reasoner", preferred_endpoint="nvidia_nim")` para acionar o **Nemotron 3 Ultra 550B** (`$0`) com at&eacute; 32k chars de contexto podado via AST.
 
 ---
 
@@ -55,7 +55,7 @@
 |---|---|---|---|
 | **Camada 0** | Checkpoint + Cache SHA-256 + Cache Sem&acirc;ntico + AST Diet + SecretGuard | Respostas repetidas/similares, poda de contexto e prote&ccedil;&atilde;o de segredos | `$0` / `9–24 ms` |
 | **Tier 1** | **Ollama Local** (`qwen2.5:3b` com Structured Outputs GBNF) | Copy curto, SEO, JSON simples e dados sens&iacute;veis 100% offline | `$0` / `~5 s` |
-| **Tier 2** | **Fast Pool Gr&aacute;tis** (Groq → NVIDIA Poolside → AI Studio → OpenRouter) | C&oacute;digo rotineiro, testes `pytest`, scripts 3D, logs, Map-Reduce Swarm | `$0` / `0,3–1,3 s` |
+| **Tier 2** | **Fast Pool Gr&aacute;tis** (Groq → NVIDIA Poolside / **Nemotron 3 Ultra 550B** → AI Studio → OpenRouter) | C&oacute;digo rotineiro, racioc&iacute;nio profundo, testes `pytest`, scripts 3D, logs, Map-Reduce Swarm | `$0` / `0,3–2 s` |
 | **Tier 3 / 4** | **Antigravity / Gemini Pro**, **Claude Code**, **OpenAI Codex** | Arquitetura, debugging profundo e revis&atilde;o cir&uacute;rgica final | Cota preservada |
 
 ---
@@ -69,7 +69,7 @@
 ## Testes Automatizados
 ```powershell
 pytest tests -q
-# 42 passed
+# 48 passed
 ```
 
 ## Desinstala&ccedil;&atilde;o
